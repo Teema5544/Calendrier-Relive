@@ -48,6 +48,11 @@
       overflow-x: hidden;
     }
 
+    button {
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
     /* Bannière Dynamic Island */
     .island-wrap {
       position: fixed;
@@ -737,12 +742,12 @@
           <p class="text-xs font-bold">Étape 1 : connecter ton serveur</p>
           <input id="inputServerUrl" type="url" autocapitalize="off" autocorrect="off" placeholder="https://cadre-doux.ton-nom.workers.dev" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-base" />
           <input id="inputServerCode" type="password" placeholder="Ton code secret" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-base" />
-          <button id="btnSaveServer" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">Connecter</button>
+          <button id="btnSaveServer" type="button" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">Connecter</button>
           <p class="text-xs font-bold">Étape 2 : autoriser et tester</p>
           <div class="flex flex-wrap gap-2">
-            <button id="btnEnableNotifs" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">🔔 Activer les notifs iOS</button>
-            <button id="btnTestPush" class="px-5 py-2.5 rounded-full bg-[#B9CCF2] text-xs font-bold">📨 Tester le push</button>
-            <button id="btnTestSoundNotif" class="px-5 py-2.5 rounded-full bg-[#F5B7DC] text-xs font-bold">🎵 Écouter la musique</button>
+            <button id="btnEnableNotifs" type="button" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">🔔 Activer les notifs iOS</button>
+            <button id="btnTestPush" type="button" class="px-5 py-2.5 rounded-full bg-[#B9CCF2] text-xs font-bold">📨 Tester le push</button>
+            <button id="btnTestSoundNotif" type="button" class="px-5 py-2.5 rounded-full bg-[#F5B7DC] text-xs font-bold">🎵 Écouter la musique</button>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <label class="text-xs font-bold">Mélodie :</label>
@@ -759,8 +764,8 @@
           <h2 class="text-lg font-extrabold">Sauvegarde</h2>
           <p class="text-xs text-[#6C6A65]">Crée un fichier avec tes RDV, tâches et cycle, à ranger dans un endroit privé (app Fichiers, iCloud Drive).</p>
           <div class="flex flex-wrap gap-2">
-            <button id="btnBackup" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">💾 Sauvegarder</button>
-            <button id="btnRestore" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">📂 Restaurer</button>
+            <button id="btnBackup" type="button" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">💾 Sauvegarder</button>
+            <button id="btnRestore" type="button" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">📂 Restaurer</button>
           </div>
           <input id="inputRestore" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" />
           <p id="backupStatus" class="text-xs text-[#6C6A65]"></p>
@@ -920,7 +925,7 @@
       pomodoro: {
         focusMin: 25,
         breakMin: 5,
-        mode: "focus", // 'focus' | 'break'
+        mode: "focus",
         remainingSec: 25 * 60,
         running: false,
         cycles: 0,
@@ -1779,14 +1784,33 @@
     $("inputServerCode").value = push.code || "";
 
     $("btnSaveServer").onclick = async () => {
+      const btn = $("btnSaveServer");
       let url = $("inputServerUrl").value.trim().replace(/\/+$/, "");
-      if (url && !/^https?:\/\//.test(url)) url = "https://" + url;
-      push = { url, code: $("inputServerCode").value.trim(), active: false };
+      const code = $("inputServerCode").value.trim();
+
+      if (!url || !code) {
+        btn.textContent = "⚠️ Remplis l'URL et le code";
+        statut("URL ou code manquant");
+        setTimeout(() => (btn.textContent = "Connecter"), 2500);
+        return;
+      }
+
+      if (!/^https?:\/\//.test(url)) url = "https://" + url;
+      btn.textContent = "⏳ Connexion...";
+      btn.disabled = true;
+
+      push = { url, code, active: false };
       try {
         push.publicKey = (await api("/key")).publicKey;
         savePush();
+        btn.textContent = "✓ Connecté !";
         statut("serveur connecté ✓ Appuie maintenant sur « Activer »");
-      } catch (e) { statut("connexion impossible (" + e.message + ")"); }
+      } catch (e) {
+        btn.textContent = "❌ Erreur (réessayer)";
+        statut("connexion impossible (" + e.message + ")");
+      } finally {
+        btn.disabled = false;
+      }
     };
 
     $("btnEnableNotifs").onclick = async () => {
@@ -1797,7 +1821,6 @@
       }
       if (!push.publicKey) { statut("connecte d'abord le serveur (étape 1)"); return; }
       try {
-        // Doit être le premier appel après le toucher (exigence d'iOS)
         await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versOctets(push.publicKey) });
         push.active = true;
         push.dernier = "";
@@ -1823,7 +1846,6 @@
         swReg = r;
         if (pushActif()) { statut("notifications actives ✓"); synchroniser(); }
       });
-      // Notification reçue pendant que l'appli est ouverte : bannière + mélodie
       navigator.serviceWorker.addEventListener("message", e => {
         const d = e.data || {};
         if (d.kind !== "pomo" && document.visibilityState === "visible") showNotif(d.title, d.body, "🔔");
@@ -1846,7 +1868,6 @@
         else advancePomodoroSession();
       }
 
-      // Si les notifications push sont actives, c'est le serveur qui prévient
       if (pushActif()) return;
       const rappels = [
         ...ROUTINE_TASKS.filter(t => !state.vitalMode || t.vital)
@@ -1870,3 +1891,4 @@
   </script>
 </body>
 </html>
+```[cite: 4, 5, 6]
