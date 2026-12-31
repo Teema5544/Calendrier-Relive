@@ -29,6 +29,8 @@
       --pink: #F5B7DC;
       --olive: #B5C97B;
       --lavender: #B9CCF2;
+      --flo-pink: #E66284;
+      --flo-blue: #3F9BA8;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -171,7 +173,7 @@
       transition: height 0.3s ease;
     }
 
-    /* Mini calendrier */
+    /* Calendrier style Flo */
     .cal-cell {
       aspect-ratio: 1 / 1;
       border-radius: 999px;
@@ -183,7 +185,8 @@
       font-weight: 600;
       cursor: pointer;
       position: relative;
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, transform 0.1s ease;
+      color: var(--ink);
     }
 
     .cal-cell:hover {
@@ -191,18 +194,92 @@
     }
 
     .cal-cell.selected {
-      background: var(--pink);
-      color: var(--ink);
+      box-shadow: inset 0 0 0 2px #1A1A1E;
       font-weight: 800;
     }
 
-    .cal-cell.is-period {
-      box-shadow: inset 0 0 0 1.5px #E11D74;
+    .cal-cycle-num {
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      font-size: 8px;
+      font-weight: 700;
+      color: #8E8980;
+      line-height: 1;
+    }
+
+    .cal-cell.is-period-actual {
+      background: var(--flo-pink);
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+
+    .cal-cell.is-period-actual .cal-cycle-num {
+      background: var(--flo-pink);
+      color: #FFFFFF;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      top: -2px;
+      left: -2px;
+      border: 1px solid #FFFFFF;
+    }
+
+    .cal-cell.is-period-predicted {
+      border: 2px dotted var(--flo-pink);
+      color: var(--flo-pink);
+      font-weight: 700;
+    }
+
+    .cal-cell.is-period-predicted .cal-cycle-num {
+      background: var(--flo-pink);
+      color: #FFFFFF;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      top: -3px;
+      left: -3px;
+    }
+
+    .cal-cell.is-fertile {
+      color: var(--flo-blue);
+      font-weight: 700;
+    }
+
+    .cal-cell.is-ovulation {
+      border: 2px dotted var(--flo-blue);
+      color: var(--flo-blue);
+      font-weight: 800;
+    }
+
+    .cal-cell.is-ovulation .cal-cycle-num {
+      background: var(--flo-blue);
+      color: #FFFFFF;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      top: -3px;
+      left: -3px;
+    }
+
+    .cal-cell.is-today {
+      font-weight: 900;
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
 
     .cal-dots {
       position: absolute;
-      bottom: 3px;
+      bottom: 2px;
       display: flex;
       gap: 2px;
     }
@@ -213,7 +290,7 @@
       border-radius: 999px;
     }
 
-    /* Styles onglet À faire (style Tiimo) & Pomodoro */
+    /* Styles onglet À faire & Pomodoro */
     .todo-card {
       background: #FFFFFF;
       border: 1px solid #E5DFD5;
@@ -235,20 +312,9 @@
       letter-spacing: 0.02em;
     }
 
-    .p-high {
-      background: #F5B7DC;
-      color: #1A1A1E;
-    }
-
-    .p-med {
-      background: #F7DA72;
-      color: #1A1A1E;
-    }
-
-    .p-low {
-      background: #B9CCF2;
-      color: #1A1A1E;
-    }
+    .p-high { background: #F5B7DC; color: #1A1A1E; }
+    .p-med { background: #F7DA72; color: #1A1A1E; }
+    .p-low { background: #B9CCF2; color: #1A1A1E; }
 
     .preset-btn.active {
       background: #1A1A1E;
@@ -294,15 +360,8 @@
       display: flex;
     }
 
-    /* Custom scrollbar doux */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #D8D2C8;
-      border-radius: 999px;
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #D8D2C8; border-radius: 999px; }
   </style>
 </head>
 <body class="min-h-screen">
@@ -312,8 +371,8 @@
     <div id="dynamicIsland" class="dynamic-island" role="status">
       <div id="islandIcon" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-base shrink-0">🔔</div>
       <div class="flex-1 min-w-0">
-        <div id="islandTitle" class="text-xs font-bold text-[#F5B7DC] truncate">Cadre Doux</div>
-        <div id="islandBody" class="text-xs text-[#FAF6F0]/90 truncate">Notification prête</div>
+        <div id="islandTitle" class="text-xs font-bold text-[#F5B7DC] truncate"></div>
+        <div id="islandBody" class="text-xs text-[#FAF6F0]/90 truncate"></div>
       </div>
       <button id="islandClose" class="w-7 h-7 rounded-full bg-white/10 text-xs flex items-center justify-center">✕</button>
     </div>
@@ -325,7 +384,6 @@
     <!-- BARRE LATÉRALE ANTHRACITE (Desktop) -->
     <aside class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-[#1A1A1E] text-white p-5 justify-between sticky top-0 h-screen">
       <div>
-        <!-- Logo -->
         <div class="flex items-center gap-3 px-2 mb-8">
           <div class="w-9 h-9 rounded-full bg-[#F5B7DC] text-[#1A1A1E] flex items-center justify-center font-extrabold text-sm">CD</div>
           <div>
@@ -336,42 +394,20 @@
 
         <div class="text-[10px] uppercase tracking-wider text-[#6E6D73] font-semibold px-3 mb-2">Général</div>
         <nav class="space-y-1">
-          <button class="nav-btn active" data-tab="dashboard">
-            <span class="nav-icon">⊞</span>
-            <span>Dashboard</span>
-          </button>
-          <button class="nav-btn" data-tab="todo">
-            <span class="nav-icon">✓</span>
-            <span>À faire</span>
-          </button>
-          <button class="nav-btn" data-tab="pomodoro">
-            <span class="nav-icon">⏱</span>
-            <span>Pomodoro</span>
-          </button>
-          <button class="nav-btn" data-tab="calendar">
-            <span class="nav-icon">◫</span>
-            <span>Calendrier &amp; RDV</span>
-          </button>
-          <button class="nav-btn" data-tab="cycle">
-            <span class="nav-icon">◐</span>
-            <span>Cycle menstruel</span>
-          </button>
-          <button class="nav-btn" data-tab="routine">
-            <span class="nav-icon">◔</span>
-            <span>Routine &amp; Eau</span>
-          </button>
+          <button class="nav-btn active" data-tab="dashboard"><span class="nav-icon">⊞</span><span>Dashboard</span></button>
+          <button class="nav-btn" data-tab="todo"><span class="nav-icon">✓</span><span>À faire</span></button>
+          <button class="nav-btn" data-tab="pomodoro"><span class="nav-icon">⏱</span><span>Pomodoro</span></button>
+          <button class="nav-btn" data-tab="calendar"><span class="nav-icon">◫</span><span>Calendrier &amp; RDV</span></button>
+          <button class="nav-btn" data-tab="cycle"><span class="nav-icon">◐</span><span>Cycle (Flo)</span></button>
+          <button class="nav-btn" data-tab="routine"><span class="nav-icon">◔</span><span>Routine &amp; Eau</span></button>
         </nav>
 
         <div class="text-[10px] uppercase tracking-wider text-[#6E6D73] font-semibold px-3 mt-7 mb-2">Outils</div>
         <nav class="space-y-1">
-          <button class="nav-btn" data-tab="settings">
-            <span class="nav-icon">⚙</span>
-            <span>Paramètres &amp; iOS</span>
-          </button>
+          <button class="nav-btn" data-tab="settings"><span class="nav-icon">⚙</span><span>Paramètres &amp; iOS</span></button>
         </nav>
       </div>
 
-      <!-- Mini statut bas sidebar -->
       <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
         <div class="flex items-center justify-between text-xs mb-1">
           <span class="text-[#A4A3A9]">Heure locale</span>
@@ -393,8 +429,10 @@
           <div class="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#DDD6CB]">
             <button class="filter-pill active" data-filter="all">Tout</button>
             <button class="filter-pill" data-filter="eau">Eau</button>
-            <button class="filter-pill" data-filter="rdv">RDV</button>
+            <button class="filter-pill" data-filter="sport">Sport</button>
             <button class="filter-pill" data-filter="hygiene">Hygiène</button>
+            <button class="filter-pill" data-filter="lecture">Lecture</button>
+            <button class="filter-pill" data-filter="mental">Mental</button>
           </div>
         </div>
 
@@ -409,7 +447,6 @@
 
       <!-- VUE 1 : DASHBOARD -->
       <section id="view-dashboard" class="view-section active space-y-6">
-        <!-- Salutation -->
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Bonjour ✨</h1>
@@ -417,12 +454,11 @@
               Un cadre doux et visuel pour aujourd'hui. <span id="dashSummaryText" class="font-semibold text-[#1A1A1E]"></span>
             </p>
           </div>
-          <button id="btnGoRoutine" class="text-xs font-bold underline underline-offset-4 text-[#1A1A1E]">Tout voir →</button>
+          <button id="btnGoRoutine" class="text-xs font-bold underline underline-offset-4 text-[#1A1A1E]">Tout modifier →</button>
         </div>
 
-        <!-- Grille des 4 cartes pastel -->
+        <!-- Cartes principales : Hydratation & Cycle/Sommeil -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Jaune Moutarde : Hydratation -->
           <div class="pastel-card bg-[#F7DA72] p-5">
             <div class="flex items-start justify-between mb-4">
               <div>
@@ -434,18 +470,16 @@
               </div>
               <button id="btnAddWaterQuick" class="px-3 py-1.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">+ 200 ml</button>
             </div>
-            <!-- Barres graphiques interactives -->
             <div id="waterBarsContainer" class="flex items-end justify-between gap-2 px-1 pt-2"></div>
             <div class="flex justify-between text-[10px] font-semibold opacity-65 mt-2 px-1">
               <span>07h30</span><span>14h00</span><span>20h30</span>
             </div>
           </div>
 
-          <!-- Rose Pastel : Sommeil & Énergie -->
           <div class="pastel-card bg-[#F5B7DC] p-5">
             <div class="flex items-start justify-between mb-2">
               <div>
-                <div class="text-sm font-bold">Sommeil &amp; Énergie</div>
+                <div class="text-sm font-bold">Sommeil &amp; Cycle</div>
                 <div class="mt-2 flex items-center gap-4 text-xs">
                   <div>
                     <div class="font-extrabold text-base" id="cardWakeTime">07:30</div>
@@ -456,14 +490,13 @@
                     <div class="opacity-70 text-[10px] uppercase">Cible</div>
                   </div>
                   <div>
-                    <div class="font-extrabold text-base" id="cardCycleBadge">J-1</div>
+                    <div class="font-extrabold text-base" id="cardCycleBadge">J1</div>
                     <div class="opacity-70 text-[10px] uppercase">Cycle</div>
                   </div>
                 </div>
               </div>
-              <span class="text-2xl opacity-30">♥</span>
+              <button id="btnGoCycle" class="px-3 py-1.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">Voir Cycle</button>
             </div>
-            <!-- Courbe SVG fluide -->
             <svg viewBox="0 0 320 75" class="w-full h-16 mt-2" aria-label="Courbe d'énergie">
               <path d="M0,55 C45,45 60,22 100,28 C140,34 155,14 195,20 C235,26 250,42 320,30" fill="none" stroke="#1A1A1E" stroke-width="2.2" stroke-linecap="round"/>
               <circle cx="195" cy="20" r="5" fill="#1A1A1E"/>
@@ -473,1422 +506,43 @@
               <span>08h</span><span>12h</span><span>16h</span><span>20h</span><span>23h30</span>
             </div>
           </div>
+        </div>
 
-          <!-- Vert Olive : Sport & Hygiène -->
-          <div class="pastel-card bg-[#B5C97B] p-5 flex items-center justify-between">
-            <div>
-              <div class="text-sm font-bold mb-2">Sport &amp; Hygiène</div>
-              <div class="flex items-center gap-4 text-xs">
-                <div>
-                  <div id="oliveDone" class="text-xl font-extrabold">0</div>
-                  <div class="opacity-75 text-[10px] uppercase">Validées</div>
-                </div>
-                <div>
-                  <div id="oliveLeft" class="text-xl font-extrabold">0</div>
-                  <div class="opacity-75 text-[10px] uppercase">Restantes</div>
-                </div>
-              </div>
+        <!-- 4 cartes SÉPARÉES : Sport, Hygiène, Lecture, Mental -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="pastel-card bg-[#B5C97B] p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">🏃 Sport</span>
+              <span id="statSportCount" class="text-[10px] font-bold bg-[#1A1A1E]/10 px-2 py-0.5 rounded-full">0/0</span>
             </div>
-            <div class="text-right">
-              <div class="text-xs font-bold bg-[#1A1A1E]/10 px-3 py-1 rounded-full">Mer &amp; Sam</div>
-              <div class="text-[10px] opacity-75 mt-1">Linge &amp; Lave-vaisselle</div>
-            </div>
+            <div class="text-[11px] opacity-80 mt-2">Marche, mobilité &amp; mouvement</div>
           </div>
 
-          <!-- Bleu Lavande : Lecture & Mental -->
-          <div class="pastel-card bg-[#B9CCF2] p-5 flex items-center justify-between">
-            <div>
-              <div class="text-sm font-bold mb-2">Lecture &amp; Mental</div>
-              <div class="flex items-center gap-4 text-xs">
-                <div>
-                  <div class="text-xl font-extrabold">20 min</div>
-                  <div class="opacity-75 text-[10px] uppercase">Lecture</div>
-                </div>
-                <div>
-                  <div id="lavPhase" class="text-sm font-extrabold">Folliculaire</div>
-                  <div class="opacity-75 text-[10px] uppercase">Phase</div>
-                </div>
-              </div>
+          <div class="pastel-card bg-[#DCE6B8] p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">🪥 Hygiène</span>
+              <span id="statHygieneCount" class="text-[10px] font-bold bg-[#1A1A1E]/10 px-2 py-0.5 rounded-full">0/0</span>
             </div>
-            <button id="btnGoCycle" class="px-3 py-1.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">Cycle</button>
+            <div class="text-[11px] opacity-80 mt-2">Dents, douche &amp; soins</div>
+          </div>
+
+          <div class="pastel-card bg-[#B9CCF2] p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">📖 Lecture</span>
+              <span id="statLectureCount" class="text-[10px] font-bold bg-[#1A1A1E]/10 px-2 py-0.5 rounded-full">0/0</span>
+            </div>
+            <div class="text-[11px] opacity-80 mt-2">Livre papier &amp; calme</div>
+          </div>
+
+          <div class="pastel-card bg-[#D6D2F5] p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">🧠 Mental</span>
+              <span id="statMentalCount" class="text-[10px] font-bold bg-[#1A1A1E]/10 px-2 py-0.5 rounded-full">0/0</span>
+            </div>
+            <div id="lavPhase" class="text-[11px] font-bold opacity-85 mt-2">Folliculaire</div>
           </div>
         </div>
 
-        <!-- Bas du dashboard : Prochains créneaux + Détail phase / RDV -->
+        <!-- Prochaines tâches + Aperçu Cycle -->
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <div class="bg-[#F3EFE8] rounded-[22px] p-4 border border-[#E5DFD5]">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-sm font-bold">Prochaines tâches</h2>
-              <span class="px-2.5 py-1 rounded-full bg-[#1A1A1E] text-white text-[10px] font-bold">Aujourd'hui</span>
-            </div>
-            <div id="dashTasksList" class="space-y-2"></div>
-          </div>
-
-          <div class="bg-[#F5B7DC]/45 rounded-[22px] p-5 border border-[#EBB2D3]">
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="text-sm font-bold">Aperçu Cycle &amp; Douceur</h2>
-              <span id="dashNextPeriodPill" class="px-2.5 py-1 rounded-full bg-white/80 text-[10px] font-bold">--</span>
-            </div>
-            <p id="dashCycleAdvice" class="text-xs text-[#1A1A1E]/85 leading-relaxed mb-3"></p>
-            <div class="flex flex-wrap gap-1.5">
-              <span class="px-2.5 py-1 rounded-full bg-white/70 text-[#1A1A1E] text-[10px] font-semibold">EDF 23h30–7h30</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VUE 1B : À FAIRE (STYLE TIIMO) -->
-      <section id="view-todo" class="view-section space-y-4">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 class="text-2xl font-extrabold tracking-tight">À faire</h2>
-            <p class="text-xs sm:text-sm text-[#6C6A65]">Ordonne par priorité, glisse pour trier ou lance un bloc en Pomodoro.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnSortByPriority" class="px-3.5 py-2 rounded-full bg-white border border-[#DDD6CB] text-xs font-bold hover:bg-[#F3EFE8]">↕ Tri auto priorité</button>
-            <button id="btnVitalTodo" class="px-3.5 py-2 rounded-full border border-[#1A1A1E] text-xs font-bold">🛡️ Min. Vital</button>
-          </div>
-        </div>
-
-        <!-- Ajout rapide style Tiimo -->
-        <form id="todoAddForm" class="bg-[#F3EFE8] rounded-[22px] p-4 border border-[#E5DFD5] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-          <input id="todoTitleInput" required type="text" placeholder="Nouvelle tâche (ex: Plier le linge, Lire 10 pages...)" class="sm:col-span-5 bg-white border border-[#DDD6CB] rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus:border-[#1A1A1E]" />
-          <input id="todoDurationInput" type="number" min="1" max="180" value="15" aria-label="Durée en minutes" class="sm:col-span-2 bg-white border border-[#DDD6CB] rounded-xl px-3 py-2.5 text-sm font-semibold" />
-          <select id="todoCategoryInput" class="sm:col-span-2 bg-white border border-[#DDD6CB] rounded-xl px-2.5 py-2.5 text-xs font-bold">
-            <option value="Perso">Perso</option>
-            <option value="Hygiène">Hygiène</option>
-            <option value="Maison">Maison</option>
-            <option value="Sport">Sport</option>
-            <option value="Lecture">Lecture</option>
-          </select>
-          <select id="todoPriorityInput" class="sm:col-span-2 bg-white border border-[#DDD6CB] rounded-xl px-2.5 py-2.5 text-xs font-bold">
-            <option value="high">Haute</option>
-            <option value="med" selected>Moyenne</option>
-            <option value="low">Basse</option>
-          </select>
-          <button type="submit" class="sm:col-span-1 py-2.5 px-3 rounded-xl bg-[#1A1A1E] text-white text-xs font-extrabold hover:opacity-90">+</button>
-        </form>
-
-        <!-- Filtres de priorité -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap gap-1.5" id="todoFiltersBar">
-            <button class="filter-pill active" data-todo-filter="all">Toutes</button>
-            <button class="filter-pill" data-todo-filter="high">Haute</button>
-            <button class="filter-pill" data-todo-filter="med">Moyenne</button>
-            <button class="filter-pill" data-todo-filter="low">Basse</button>
-            <button class="filter-pill" data-todo-filter="done">Terminées</button>
-          </div>
-          <span id="todoStatsText" class="text-xs font-semibold text-[#6C6A65]">0 tâche</span>
-        </div>
-
-        <!-- Liste des tâches -->
-        <div id="todoListContainer" class="space-y-2.5"></div>
-      </section>
-
-      <!-- VUE 1C : POMODORO -->
-      <section id="view-pomodoro" class="view-section space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <!-- Minuteur circulaire pastel -->
-          <div class="lg:col-span-7 pastel-card bg-[#B9CCF2]/55 border border-[#A4B9E3] p-6 flex flex-col items-center text-center">
-            <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
-              <button class="filter-pill preset-btn active" data-preset="25,5">25 / 5 Classique</button>
-              <button class="filter-pill preset-btn" data-preset="45,10">45 / 10 Focus</button>
-              <button class="filter-pill preset-btn" data-preset="15,3">15 / 3 Doux</button>
-            </div>
-
-            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/80 text-xs font-bold mb-4">
-              <span id="pomoModeLabel">Focus</span>
-              <span>•</span>
-              <span id="pomoActiveTaskLabel">Aucune tâche liée</span>
-            </div>
-
-            <!-- SVG Circulaire -->
-            <div class="relative w-56 h-56 flex items-center justify-center my-1">
-              <svg viewBox="0 0 220 220" class="w-full h-full -rotate-90">
-                <circle cx="110" cy="110" r="92" fill="none" stroke="rgba(26,26,30,0.12)" stroke-width="14" />
-                <circle id="pomoRingProgress" cx="110" cy="110" r="92" fill="none" stroke="#1A1A1E" stroke-width="14" stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0" />
-              </svg>
-              <div class="absolute inset-0 flex flex-col items-center justify-center">
-                <div id="pomoTimeDisplay" class="text-4xl font-extrabold font-mono tracking-tight">25:00</div>
-                <div id="pomoCyclesDisplay" class="text-xs font-bold text-[#1A1A1E]/75 mt-1">0 cycle complété</div>
-              </div>
-            </div>
-
-            <!-- Contrôles -->
-            <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5">
-              <button id="btnPomoStart" class="px-6 py-3 rounded-full bg-[#1A1A1E] text-white text-xs font-extrabold hover:opacity-90">▶ Démarrer</button>
-              <button id="btnPomoPause" class="px-5 py-3 rounded-full bg-white border border-[#1A1A1E] text-[#1A1A1E] text-xs font-extrabold">⏸ Pause</button>
-              <button id="btnPomoReset" class="px-4 py-3 rounded-full bg-white/80 border border-[#DDD6CB] text-xs font-bold">↺ Reset</button>
-              <button id="btnPomoNext" class="px-4 py-3 rounded-full bg-[#F7DA72] border border-[#1A1A1E]/20 text-[#1A1A1E] text-xs font-bold">Session suivante →</button>
-            </div>
-          </div>
-
-          <!-- Sélecteur de tâche liée -->
-          <div class="lg:col-span-5 bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] flex flex-col justify-between space-y-4">
-            <div>
-              <h3 class="text-sm font-extrabold mb-1">Lier une tâche « À faire »</h3>
-              <p class="text-xs text-[#6C6A65] mb-3">Choisis une tâche pour garder ton focus clair pendant le minuteur.</p>
-              <div id="pomoTaskPicker" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
-            </div>
-            <div class="pastel-card bg-[#F7DA72]/60 p-3.5 text-xs font-medium text-[#1A1A1E]">
-              💡 <strong>Astuce :</strong> si 25 min te semblent longues, passe en <strong>15 / 3 Doux</strong>. Terminer un petit bloc vaut mieux que d'éviter de commencer.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VUE 2 : CALENDRIER & RDV (Surtout utile sur mobile) -->
-      <section id="view-calendar" class="view-section space-y-4">
-        <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5]">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-extrabold">Mes rendez-vous &amp; rappels</h2>
-            <button id="btnOpenModalCal" class="px-4 py-2 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">+ Ajouter un RDV</button>
-          </div>
-          <div id="allEventsList" class="space-y-2.5"></div>
-        </div>
-      </section>
-
-      <!-- VUE 3 : CYCLE MENSTRUEL -->
-      <section id="view-cycle" class="view-section space-y-4">
-        <div class="pastel-card bg-[#F5B7DC] p-6">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider opacity-75">Phase actuelle</span>
-              <h2 id="cyclePhaseTitle" class="text-2xl font-extrabold mt-1">Phase Folliculaire</h2>
-              <p id="cycleNextPeriodText" class="text-xs font-semibold opacity-80 mt-1"></p>
-            </div>
-            <div class="px-4 py-2 rounded-2xl bg-white/70 text-center">
-              <div id="cycleDayNumber" class="text-2xl font-extrabold">J1</div>
-              <div class="text-[10px] uppercase font-bold opacity-70">du cycle</div>
-            </div>
-          </div>
-          <div class="w-full h-3 bg-white/50 rounded-full overflow-hidden mt-4">
-            <div id="cycleProgressBar" class="h-full bg-[#1A1A1E] rounded-full transition-all duration-300" style="width: 30%;"></div>
-          </div>
-          <p id="cycleAdviceFull" class="text-xs sm:text-sm mt-4 font-medium leading-relaxed"></p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Réglages du cycle -->
-          <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] space-y-3">
-            <h3 class="text-sm font-bold">Paramètres de mon cycle</h3>
-            <div>
-              <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Date des dernières règles</label>
-              <input id="inputLastPeriod" type="date" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm font-semibold" />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Durée du cycle (j)</label>
-                <input id="inputCycleLen" type="number" min="20" max="45" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm font-semibold" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Durée des règles (j)</label>
-                <input id="inputPeriodLen" type="number" min="2" max="10" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm font-semibold" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Symptômes du jour -->
-          <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5]">
-            <h3 class="text-sm font-bold mb-3">Symptômes ressentis aujourd'hui</h3>
-            <div id="symptomsGrid" class="flex flex-wrap gap-2"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VUE 4 : ROUTINE & EAU -->
-      <section id="view-routine" class="view-section space-y-4">
-        <div class="bg-[#F3EFE8] rounded-[22px] p-4 border border-[#E5DFD5] flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="text-xl">🌅</span>
-            <div>
-              <label for="inputWakeTime" class="block text-xs font-semibold text-[#6C6A65]">Heure de réveil (décale toute la routine)</label>
-              <input id="inputWakeTime" type="time" class="mt-0.5 bg-white border border-[#DDD6CB] rounded-xl px-3 py-1.5 text-sm font-bold" />
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="btnVitalRoutine" class="px-4 py-2 rounded-full border border-[#1A1A1E] text-xs font-bold">🛡️ Mode Minimum Vital</button>
-            <button id="btnResetRoutine" class="px-3 py-2 rounded-full bg-white border border-[#DDD6CB] text-xs font-bold">↺ Jour</button>
-          </div>
-        </div>
-
-        <div id="routineFullList" class="space-y-2.5"></div>
-
-        <!-- Tâches Hebdo & Mensuelles -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          <div class="pastel-card bg-[#B5C97B]/45 p-5 border border-[#A8BC6E]">
-            <h3 class="text-sm font-bold mb-2">Rappels hebdomadaires</h3>
-            <ul class="text-xs space-y-1.5 text-[#1A1A1E]">
-              <li>• <strong>Mercredi :</strong> Linge (2e session) + Lave-vaisselle + Gommage corps</li>
-              <li>• <strong>Samedi :</strong> Linge (gros volume) + Lave-vaisselle + Rasage jambes</li>
-              <li>• <strong>Dimanche :</strong> Lave-vaisselle + prépa de la semaine</li>
-            </ul>
-          </div>
-          <div class="pastel-card bg-[#B9CCF2]/45 p-5 border border-[#A4B9E3]">
-            <h3 class="text-sm font-bold mb-2">Rappels mensuels</h3>
-            <ul class="text-xs space-y-1.5 text-[#1A1A1E]">
-              <li>• <strong>Toutes les 1-2 semaines :</strong> Changer les draps et taies</li>
-              <li>• <strong>1x / mois :</strong> Filtre lave-vaisselle, plaids &amp; réassort hygiène</li>
-              <li>• <strong>Fin de mois :</strong> Petit bilan énergie &amp; sommeil (10 min)</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <!-- VUE 5 : PARAMÈTRES & iOS 16.7.16 -->
-      <section id="view-settings" class="view-section space-y-4">
-        <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] space-y-4">
-          <h2 class="text-lg font-extrabold">Notifications &amp; Musique douce</h2>
-          <p class="text-xs font-bold">Étape 1 : connecter ton serveur</p>
-          <input id="inputServerUrl" type="url" autocapitalize="off" autocorrect="off" placeholder="https://cadre-doux.ton-nom.workers.dev" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-base" />
-          <input id="inputServerCode" type="password" placeholder="Ton code secret" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-base" />
-          <button id="btnSaveServer" type="button" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">Connecter</button>
-          <p class="text-xs font-bold">Étape 2 : autoriser et tester</p>
-          <div class="flex flex-wrap gap-2">
-            <button id="btnEnableNotifs" type="button" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">🔔 Activer les notifs iOS</button>
-            <button id="btnTestPush" type="button" class="px-5 py-2.5 rounded-full bg-[#B9CCF2] text-xs font-bold">📨 Tester le push</button>
-            <button id="btnTestSoundNotif" type="button" class="px-5 py-2.5 rounded-full bg-[#F5B7DC] text-xs font-bold">🎵 Écouter la musique</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <label class="text-xs font-bold">Mélodie :</label>
-            <select id="selectMelody" class="bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-xs font-semibold">
-              <option value="chime">🎶 Carillon doux</option>
-              <option value="lofi">🎹 Accord Lo-Fi</option>
-              <option value="drop">💧 Goutte d'eau</option>
-            </select>
-            <span id="notifPermStatus" class="text-xs text-[#6C6A65]">Statut : non activé</span>
-          </div>
-        </div>
-
-        <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] space-y-3">
-          <h2 class="text-lg font-extrabold">Sauvegarde</h2>
-          <p class="text-xs text-[#6C6A65]">Crée un fichier avec tes RDV, tâches et cycle, à ranger dans un endroit privé (app Fichiers, iCloud Drive).</p>
-          <div class="flex flex-wrap gap-2">
-            <button id="btnBackup" type="button" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">💾 Sauvegarder</button>
-            <button id="btnRestore" type="button" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">📂 Restaurer</button>
-          </div>
-          <input id="inputRestore" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" />
-          <p id="backupStatus" class="text-xs text-[#6C6A65]"></p>
-        </div>
-
-        <div class="pastel-card bg-[#F7DA72]/55 p-5 border border-[#E6C961]">
-          <h3 class="text-sm font-bold mb-2">📱 Installer sur iPhone (iOS 16.7.16) via Safari</h3>
-          <ol class="text-xs space-y-1.5 list-decimal list-inside text-[#1A1A1E]">
-            <li>Ouvre ce fichier dans <strong>Safari</strong> sur ton iPhone.</li>
-            <li>Appuie sur le bouton <strong>Partager</strong> (carré avec flèche vers le haut).</li>
-            <li>Choisis <strong>Sur l'écran d'accueil</strong> puis <strong>Ajouter</strong>.</li>
-            <li>L'app s'ouvre en plein écran et garde tes RDV, ton cycle et ton hydratation en local.</li>
-          </ol>
-        </div>
-      </section>
-    </main>
-
-    <!-- COLONNE DE DROITE (Desktop : Mini-Calendrier + Bouton noir + Timeline Aujourd'hui) -->
-    <aside class="hidden lg:flex lg:flex-col w-80 xl:w-[340px] shrink-0 bg-[#F3EFE8] border-l border-[#E5DFD5] p-5 sticky top-0 h-screen overflow-y-auto">
-      <!-- Navigation mois -->
-      <div class="flex items-center justify-between mb-3">
-        <button id="prevMonthBtn" class="w-8 h-8 rounded-full hover:bg-[#E5DFD5] flex items-center justify-center font-bold">←</button>
-        <div id="calMonthBadge" class="px-4 py-1 rounded-full bg-[#F5B7DC] text-xs font-extrabold capitalize">--</div>
-        <button id="nextMonthBtn" class="w-8 h-8 rounded-full hover:bg-[#E5DFD5] flex items-center justify-center font-bold">→</button>
-      </div>
-
-      <!-- Jours de la semaine -->
-      <div class="grid grid-cols-7 text-center text-[10px] font-bold text-[#8E8980] mb-1">
-        <div>LU</div><div>MA</div><div>ME</div><div>JE</div><div>VE</div><div>SA</div><div>DI</div>
-      </div>
-
-      <!-- Grille du calendrier -->
-      <div id="miniCalGrid" class="grid grid-cols-7 gap-1 mb-4"></div>
-
-      <!-- Gros bouton noir pilule -->
-      <button id="btnOpenModalRight" class="w-full py-3 rounded-full bg-[#1A1A1E] text-white text-xs font-bold hover:opacity-90 transition mb-5">
-        + Ajouter un RDV
-      </button>
-
-      <!-- Timeline Aujourd'hui -->
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <div id="selectedDateHeading" class="text-sm font-extrabold">Aujourd'hui</div>
-          <div class="text-[10px] text-[#6C6A65] font-semibold">Timeline quotidienne</div>
-        </div>
-        <span class="px-2.5 py-1 rounded-full bg-[#1A1A1E] text-white text-[10px] font-bold">Tout</span>
-      </div>
-
-      <div id="rightTimeline" class="space-y-2.5 flex-1"></div>
-    </aside>
-  </div>
-
-  <!-- BARRE DE NAVIGATION INFÉRIEURE iOS (Mobile) -->
-  <nav class="lg:hidden ios-bottom-nav fixed bottom-0 left-0 right-0 bg-[#1A1A1E] text-white flex justify-around pt-2 px-1 z-50 border-t border-white/10">
-    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#F5B7DC]" data-tab="dashboard">
-      <span class="text-base">⊞</span><span>Accueil</span>
-    </button>
-    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="todo">
-      <span class="text-base">✓</span><span>À faire</span>
-    </button>
-    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="pomodoro">
-      <span class="text-base">⏱</span><span>Pomo</span>
-    </button>
-    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="calendar">
-      <span class="text-base">◫</span><span>RDV</span>
-    </button>
-    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="cycle">
-      <span class="text-base">◐</span><span>Cycle</span>
-    </button>
-    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="routine">
-      <span class="text-base">◔</span><span>Routine</span>
-    </button>
-    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="settings">
-      <span class="text-base">⚙</span><span>Réglages</span>
-    </button>
-  </nav>
-
-  <!-- MODALE AJOUT DE RDV -->
-  <div id="eventModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="bg-[#FAF6F0] rounded-[24px] p-6 w-full max-w-sm border border-[#E5DFD5] shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="modalTitle" class="text-base font-extrabold">Ajouter un RDV</h3>
-        <button id="btnCloseModal" class="w-8 h-8 rounded-full bg-[#EAE4DA] text-xs font-bold">✕</button>
-      </div>
-      <form id="eventForm" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Titre</label>
-          <input id="evtTitle" required type="text" placeholder="Ex: Médecin, Marche, Coiffeur..." class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Date</label>
-            <input id="evtDate" required type="date" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Heure</label>
-            <input id="evtTime" required type="time" value="14:00" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Catégorie</label>
-          <select id="evtCategory" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm">
-            <option value="RDV médical">RDV médical</option>
-            <option value="Sport">Sport</option>
-            <option value="Perso">Perso</option>
-            <option value="Rappel">Rappel</option>
-          </select>
-        </div>
-        <button type="submit" class="w-full py-3 rounded-full bg-[#1A1A1E] text-white text-xs font-bold mt-2">Enregistrer le RDV</button>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    /* =====================================================================
-       DONNÉES & ÉTAT (LOCALSTORAGE)
-       ===================================================================== */
-    const STORAGE_KEY = "cadre_doux_pastel_v1";
-    function localISO(d = new Date()) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-    const todayISO = localISO();
-
-    const ROUTINE_TASKS = [
-      { id: "r1", offset: 0, title: "Réveil + eau (200 ml)", desc: "Lumière du jour", cat: "eau", water: 200, vital: true, bg: "bg-[#F7DA72]/40", icon: "🌅" },
-      { id: "r2", offset: 15, title: "Hygiène matinale", desc: "Dents, visage, déo", cat: "hygiene", water: 0, vital: true, bg: "bg-[#B5C97B]/40", icon: "🪥" },
-      { id: "r3", offset: 30, title: "Petit-déjeuner", desc: "Protéines + fibres", cat: "hygiene", water: 0, vital: true, bg: "bg-[#F5B7DC]/35", icon: "🥣" },
-      { id: "r4", offset: 120, title: "Eau (+200 ml)", desc: "Cumul 400 ml", cat: "eau", water: 200, vital: true, bg: "bg-[#F7DA72]/40", icon: "💧" },
-      { id: "r5", offset: 210, title: "Eau (+200 ml) + étirements", desc: "Cumul 600 ml", cat: "eau", water: 200, vital: false, bg: "bg-[#F7DA72]/40", icon: "🧘" },
-      { id: "r6", offset: 300, title: "Déjeuner équilibré", desc: "Assiette complète", cat: "hygiene", water: 0, vital: true, bg: "bg-[#B5C97B]/40", icon: "🥗" },
-      { id: "r7", offset: 390, title: "Eau (+200 ml)", desc: "Cumul 800 ml", cat: "eau", water: 200, vital: true, bg: "bg-[#F7DA72]/40", icon: "💧" },
-      { id: "r8", offset: 480, title: "Eau (+200 ml) + repos", desc: "Cumul 1,0 L • 15 min", cat: "eau", water: 200, vital: true, bg: "bg-[#F7DA72]/40", icon: "🫖" },
-      { id: "r9", offset: 540, title: "Sport doux (20 min)", desc: "Marche ou mobilité", cat: "hygiene", water: 0, vital: false, bg: "bg-[#B5C97B]/40", icon: "🚶" },
-      { id: "r10", offset: 600, title: "Eau (+200 ml)", desc: "Cumul 1,2 L", cat: "eau", water: 200, vital: false, bg: "bg-[#F7DA72]/40", icon: "💧" },
-      { id: "r11", offset: 660, title: "Douche quotidienne", desc: "Sas apaisant", cat: "hygiene", water: 0, vital: true, bg: "bg-[#B5C97B]/40", icon: "🚿" },
-      { id: "r12", offset: 720, title: "Dîner léger", desc: "Protéines + légumes", cat: "hygiene", water: 0, vital: false, bg: "bg-[#F5B7DC]/35", icon: "🍽️" },
-      { id: "r13", offset: 780, title: "Eau (+300 ml)", desc: "Cumul 1,5 L atteint !", cat: "eau", water: 300, vital: false, bg: "bg-[#F7DA72]/40", icon: "✨" },
-      { id: "r14", offset: 840, title: "Lecture (20 min)", desc: "Livre papier", cat: "hygiene", water: 0, vital: false, bg: "bg-[#B9CCF2]/45", icon: "📖" },
-      { id: "r15", offset: 900, title: "Hygiène soir & dents", desc: "Crème & tenue prête", cat: "hygiene", water: 0, vital: true, bg: "bg-[#B5C97B]/40", icon: "🕯️" },
-      { id: "r16", offset: 960, title: "Extinction (23h30)", desc: "Heures creuses EDF", cat: "hygiene", water: 0, vital: true, bg: "bg-[#B9CCF2]/45", icon: "🌙" }
-    ];
-
-    const SYMPTOMS_LIST = ["Fatigue", "Crampes", "Humeur sensible", "Faim ++", "Maux de tête", "Énergie haute"];
-
-    const defaultState = {
-      wakeTime: "07:30",
-      waterMl: 400,
-      vitalMode: false,
-      melody: "chime",
-      checkedTasks: { r1: true, r4: true },
-      todos: [
-        { id: "t1", title: "Boire un grand verre d'eau", duration: 2, category: "Hygiène", priority: "high", vital: true, done: false },
-        { id: "t2", title: "Lancer la machine (heures creuses)", duration: 10, category: "Maison", priority: "high", vital: true, done: false },
-        { id: "t3", title: "Marche douce dehors", duration: 20, category: "Sport", priority: "med", vital: false, done: false },
-        { id: "t4", title: "Lire 10 pages d'un livre", duration: 15, category: "Lecture", priority: "low", vital: false, done: false }
-      ],
-      pomodoro: {
-        focusMin: 25,
-        breakMin: 5,
-        mode: "focus",
-        remainingSec: 25 * 60,
-        running: false,
-        cycles: 0,
-        activeTodoId: "t1"
-      },
-      events: [
-        { id: "e1", title: "Marche douce", date: todayISO, time: "16:30", category: "Sport" }
-      ],
-      cycle: {
-        lastPeriod: new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10),
-        cycleLength: 28,
-        periodLength: 5,
-        symptoms: ["Fatigue"]
-      },
-      firedNotifs: {}
-    };
-
-    let state = loadState();
-    if (state.day !== todayISO) {
-      state.checkedTasks = {};
-      state.waterMl = 0;
-      state.day = todayISO;
-      state.firedNotifs = {};
-    }
-    let calYear = new Date().getFullYear();
-    let calMonth = new Date().getMonth();
-    let selectedDate = todayISO;
-    let activeFilter = "all";
-    let todoFilter = "all";
-    let searchQuery = "";
-    let draggedTodoId = null;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        const parsed = JSON.parse(raw);
-        return {
-          ...defaultState,
-          ...parsed,
-          todos: Array.isArray(parsed.todos) ? parsed.todos : structuredClone(defaultState.todos),
-          pomodoro: { ...defaultState.pomodoro, ...(parsed.pomodoro || {}) },
-          cycle: { ...defaultState.cycle, ...(parsed.cycle || {}) }
-        };
-      } catch {
-        return structuredClone(defaultState);
-      }
-    }
-
-    function saveState() {
-      const p = state.pomodoro;
-      if (!p.running) p.endsAt = null;
-      else if (!p.endsAt) p.endsAt = Date.now() + p.remainingSec * 1000;
-      scheduleSync();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {}
-    }
-
-    /* =====================================================================
-       AUDIO (WEB AUDIO API) & NOTIFICATIONS DYNAMIC ISLAND
-       ===================================================================== */
-    let audioCtx = null;
-    function getAudioCtx() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-      return audioCtx;
-    }
-
-    function playMelody(type = state.melody) {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const tone = (freq, start, dur, vol = 0.06, wave = "sine") => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, now + start);
-        gain.gain.setValueAtTime(0.0001, now + start);
-        gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + start);
-        osc.stop(now + start + dur + 0.04);
-      };
-      if (type === "lofi") {
-        [261.63, 329.63, 392.0, 493.88].forEach((f, i) => tone(f, i * 0.14, 1.2, 0.05, "triangle"));
-      } else if (type === "drop") {
-        tone(587.33, 0, 0.25, 0.07);
-        tone(880, 0.18, 0.45, 0.05);
-      } else {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.12, 0.8, 0.05));
-      }
-    }
-
-    let islandTimer = null;
-    function showNotif(title, body, icon = "🔔", withSound = true) {
-      document.getElementById("islandTitle").textContent = title;
-      document.getElementById("islandBody").textContent = body;
-      document.getElementById("islandIcon").textContent = icon;
-      const el = document.getElementById("dynamicIsland");
-      el.classList.add("show");
-      clearTimeout(islandTimer);
-      islandTimer = setTimeout(() => el.classList.remove("show"), 4800);
-      if (withSound) playMelody();
-    }
-
-    /* =====================================================================
-       CALCULS CYCLE MENSTRUEL & HORAIRES
-       ===================================================================== */
-    function addMinutes(timeStr, offset) {
-      const [h, m] = timeStr.split(":").map(Number);
-      const t = ((h * 60 + m + offset) % 1440 + 1440) % 1440;
-      return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-    }
-
-    function getCycleInfo() {
-      const start = new Date(state.cycle.lastPeriod + "T00:00:00");
-      const now = new Date(todayISO + "T00:00:00");
-      const diffDays = Math.floor((now - start) / 86400000);
-      const len = Math.max(20, Number(state.cycle.cycleLength) || 28);
-      const pLen = Math.max(2, Number(state.cycle.periodLength) || 5);
-      const dayOfCycle = (((diffDays % len) + len) % len) + 1;
-
-      let phase = "Lutéale";
-      let advice = "Énergie plus douce : privilégie le repos, des repas réconfortants et un rythme sans pression.";
-      if (dayOfCycle <= pLen) {
-        phase = "Menstruelle";
-        advice = "Priorité à la douceur : hydratation chaude, étirements très légers et mode Minimum Vital si besoin.";
-      } else if (dayOfCycle <= Math.floor(len * 0.46)) {
-        phase = "Folliculaire";
-        advice = "Ton énergie remonte progressivement : bon moment pour ancrer tes habitudes et la marche.";
-      } else if (dayOfCycle <= Math.floor(len * 0.57)) {
-        phase = "Ovulation";
-        advice = "Pic d'énergie et de clarté : profite pour les tâches logistiques ou une séance de sport doux.";
-      }
-
-      const daysUntilNext = len - dayOfCycle + 1;
-      const nextDate = new Date(now.getTime() + daysUntilNext * 86400000);
-      const nextStr = nextDate.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-      return { dayOfCycle, len, pLen, phase, advice, nextStr, daysUntilNext };
-    }
-
-    function isPeriodDay(isoDate) {
-      const start = new Date(state.cycle.lastPeriod + "T00:00:00");
-      const target = new Date(isoDate + "T00:00:00");
-      const diff = Math.floor((target - start) / 86400000);
-      if (diff < 0) return false;
-      const len = Math.max(20, Number(state.cycle.cycleLength) || 28);
-      const pLen = Math.max(2, Number(state.cycle.periodLength) || 5);
-      return (diff % len) < pLen;
-    }
-
-    /* =====================================================================
-       RENDUS UI
-       ===================================================================== */
-    function renderAll() {
-      renderTopKPIs();
-      renderDashboard();
-      renderTodoView();
-      renderPomodoroView();
-      renderRoutine();
-      renderCalendar();
-      renderEventsList();
-      renderCycleView();
-      document.getElementById("inputWakeTime").value = state.wakeTime;
-      document.getElementById("selectMelody").value = state.melody;
-      document.getElementById("sidebarVitalText").textContent = state.vitalMode ? "Minimum Vital" : "Complet";
-      document.getElementById("topVitalLabel").textContent = state.vitalMode ? "Vital ON" : "Min. Vital";
-      document.getElementById("btnTopVital").classList.toggle("bg-[#F7DA72]", state.vitalMode);
-      document.getElementById("btnVitalRoutine").classList.toggle("bg-[#F7DA72]", state.vitalMode);
-      document.getElementById("btnVitalTodo").classList.toggle("bg-[#F7DA72]", state.vitalMode);
-    }
-
-    function renderTopKPIs() {
-      const goal = state.vitalMode ? 1000 : 1500;
-      document.getElementById("cardWaterVal").textContent = `${state.waterMl} ml`;
-      document.getElementById("cardWaterGoal").textContent = `/ ${goal} ml`;
-      document.getElementById("cardWakeTime").textContent = state.wakeTime;
-
-      const barsWrap = document.getElementById("waterBarsContainer");
-      barsWrap.innerHTML = "";
-      const barCount = state.vitalMode ? 5 : 7;
-      for (let i = 0; i < barCount; i++) {
-        const filled = state.waterMl >= (i + 1) * 200;
-        const col = document.createElement("div");
-        col.className = "water-bar-col";
-        col.innerHTML = `<div class="water-bar-track"><div class="water-bar-fill" style="height:${filled ? 90 : 12}%;"></div></div>`;
-        col.onclick = () => {
-          state.waterMl = (i + 1) * 200;
-          saveState();
-          playMelody("drop");
-          renderTopKPIs();
-        };
-        barsWrap.appendChild(col);
-      }
-
-      const visible = state.vitalMode ? ROUTINE_TASKS.filter(t => t.vital) : ROUTINE_TASKS;
-      const done = visible.filter(t => state.checkedTasks[t.id]).length;
-      document.getElementById("oliveDone").textContent = done;
-      document.getElementById("oliveLeft").textContent = visible.length - done;
-      document.getElementById("dashSummaryText").textContent = `${done}/${visible.length} tâches validées • ${state.events.length} RDV`;
-    }
-
-    function renderDashboard() {
-      const info = getCycleInfo();
-      document.getElementById("cardCycleBadge").textContent = `J${info.dayOfCycle}`;
-      document.getElementById("lavPhase").textContent = info.phase;
-      document.getElementById("dashNextPeriodPill").textContent = `Règles : ${info.nextStr}`;
-      document.getElementById("dashCycleAdvice").textContent = info.advice;
-
-      const wrap = document.getElementById("dashTasksList");
-      wrap.innerHTML = "";
-      const list = (state.vitalMode ? ROUTINE_TASKS.filter(t => t.vital) : ROUTINE_TASKS)
-        .filter(t => (activeFilter === "all" || activeFilter === t.cat))
-        .filter(t => t.title.toLowerCase().includes(searchQuery))
-        .slice(0, 5);
-
-      list.forEach(t => {
-        const isDone = !!state.checkedTasks[t.id];
-        const row = document.createElement("button");
-        row.className = `w-full flex items-center justify-between gap-3 p-3 rounded-2xl border border-[#E5DFD5] bg-white/80 text-left transition ${isDone ? "opacity-55 line-through" : ""}`;
-        row.innerHTML = `
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-9 h-9 rounded-full ${t.bg} flex items-center justify-center shrink-0">${t.icon}</span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold truncate">${t.title}</div>
-              <div class="text-[11px] text-[#6C6A65] truncate">${t.desc}</div>
-            </div>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-[#FAF6F0] border border-[#E5DFD5] text-[10px] font-mono font-bold shrink-0">${addMinutes(state.wakeTime, t.offset)}</span>
-        `;
-        row.onclick = () => toggleTask(t);
-        wrap.appendChild(row);
-      });
-    }
-
-    function renderRoutine() {
-      const wrap = document.getElementById("routineFullList");
-      wrap.innerHTML = "";
-      const list = state.vitalMode ? ROUTINE_TASKS.filter(t => t.vital) : ROUTINE_TASKS;
-      list.forEach(t => {
-        const isDone = !!state.checkedTasks[t.id];
-        const row = document.createElement("div");
-        row.className = `flex items-center gap-3 p-3.5 rounded-2xl border border-[#E5DFD5] bg-[#F3EFE8] cursor-pointer transition ${isDone ? "opacity-55" : ""}`;
-        row.innerHTML = `
-          <span class="px-2.5 py-1 rounded-xl bg-white text-xs font-mono font-bold shrink-0">${addMinutes(state.wakeTime, t.offset)}</span>
-          <span class="w-6 h-6 rounded-full border-2 border-[#1A1A1E] flex items-center justify-center text-xs font-bold shrink-0 ${isDone ? "bg-[#1A1A1E] text-white" : ""}">${isDone ? "✓" : ""}</span>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-bold ${isDone ? "line-through" : ""}">${t.icon} ${t.title}</div>
-            <div class="text-xs text-[#6C6A65]">${t.desc}</div>
-          </div>
-          ${t.vital ? '<span class="px-2 py-0.5 rounded-full bg-[#F7DA72] text-[10px] font-bold">Vital</span>' : ""}
-        `;
-        row.onclick = () => toggleTask(t);
-        wrap.appendChild(row);
-      });
-    }
-
-    function toggleTask(t) {
-      const next = !state.checkedTasks[t.id];
-      state.checkedTasks[t.id] = next;
-      if (t.water > 0) {
-        state.waterMl = Math.max(0, next ? state.waterMl + t.water : state.waterMl - t.water);
-      }
-      saveState();
-      renderAll();
-    }
-
-    function renderCalendar() {
-      const firstDay = new Date(calYear, calMonth, 1);
-      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-      const monthName = firstDay.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-      document.getElementById("calMonthBadge").textContent = monthName;
-
-      const grid = document.getElementById("miniCalGrid");
-      grid.innerHTML = "";
-      let startIdx = (firstDay.getDay() + 6) % 7;
-      for (let i = 0; i < startIdx; i++) {
-        grid.appendChild(document.createElement("div"));
-      }
-      for (let d = 1; d <= daysInMonth; d++) {
-        const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const hasEvt = state.events.some(e => e.date === iso);
-        const period = isPeriodDay(iso);
-        const cell = document.createElement("button");
-        cell.className = `cal-cell ${iso === selectedDate ? "selected" : ""} ${period ? "is-period" : ""}`;
-        cell.innerHTML = `<span>${d}</span><div class="cal-dots">${period ? '<span class="cal-dot bg-[#E11D74]"></span>' : ""}${hasEvt ? '<span class="cal-dot bg-[#1A1A1E]"></span>' : ""}</div>`;
-        cell.onclick = () => {
-          selectedDate = iso;
-          renderCalendar();
-        };
-        grid.appendChild(cell);
-      }
-
-      const dObj = new Date(selectedDate + "T00:00:00");
-      document.getElementById("selectedDateHeading").textContent =
-        selectedDate === todayISO ? "Aujourd'hui" : dObj.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-
-      const tl = document.getElementById("rightTimeline");
-      tl.innerHTML = "";
-      const dayEvents = state.events.filter(e => e.date === selectedDate).sort((a, b) => a.time.localeCompare(b.time));
-      const routinePreview = selectedDate === todayISO
-        ? ROUTINE_TASKS.slice(0, 6).map(t => ({
-            time: addMinutes(state.wakeTime, t.offset),
-            title: t.title,
-            sub: t.desc,
-            bg: t.bg,
-            icon: t.icon,
-            id: t.id,
-            isTask: true
-          }))
-        : [];
-
-      const merged = [
-        ...dayEvents.map(e => ({ time: e.time, title: e.title, sub: e.category, bg: "bg-[#F5B7DC]/60", icon: "📌", id: e.id, isEvent: true })),
-        ...routinePreview
-      ].sort((a, b) => a.time.localeCompare(b.time));
-
-      if (merged.length === 0) {
-        tl.innerHTML = `<div class="text-xs text-[#6C6A65] text-center py-6 bg-white/50 rounded-2xl">Aucun RDV prévu ce jour.</div>`;
-        return;
-      }
-
-      merged.forEach(item => {
-        const card = document.createElement("div");
-        card.className = `flex items-center gap-3 p-3 rounded-2xl ${item.bg} border border-black/5`;
-        card.innerHTML = `
-          <div class="text-[11px] font-mono font-bold w-11 shrink-0">${item.time}</div>
-          <div class="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center text-sm shrink-0">${item.icon}</div>
-          <div class="flex-1 min-w-0">
-            <div class="text-xs font-bold truncate">${item.title}</div>
-            <div class="text-[10px] opacity-75 truncate">${item.sub}</div>
-          </div>
-          ${item.isEvent ? `<button class="text-xs opacity-60 hover:opacity-100" title="Supprimer">✕</button>` : ""}
-        `;
-        if (item.isEvent) {
-          card.querySelector("button").onclick = () => {
-            state.events = state.events.filter(ev => ev.id !== item.id);
-            saveState();
-            renderAll();
-          };
-        }
-        tl.appendChild(card);
-      });
-    }
-
-    function renderEventsList() {
-      const wrap = document.getElementById("allEventsList");
-      wrap.innerHTML = "";
-      const sorted = [...state.events]
-        .filter(e => e.title.toLowerCase().includes(searchQuery))
-        .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-      if (sorted.length === 0) {
-        wrap.innerHTML = `<div class="text-xs text-[#6C6A65] text-center py-8 bg-white/60 rounded-2xl">Aucun rendez-vous enregistré.</div>`;
-        return;
-      }
-      sorted.forEach(ev => {
-        const row = document.createElement("div");
-        row.className = "flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E5DFD5]";
-        row.innerHTML = `
-          <div>
-            <div class="text-sm font-bold">${ev.title}</div>
-            <div class="text-xs text-[#6C6A65]">${ev.date} à ${ev.time} • <span class="font-semibold text-[#1A1A1E]">${ev.category}</span></div>
-          </div>
-          <button class="px-3 py-1.5 rounded-full bg-[#F3EFE8] text-xs font-bold hover:bg-[#E5DFD5]">Supprimer</button>
-        `;
-        row.querySelector("button").onclick = () => {
-          state.events = state.events.filter(x => x.id !== ev.id);
-          saveState();
-          renderAll();
-        };
-        wrap.appendChild(row);
-      });
-    }
-
-    function renderCycleView() {
-      const info = getCycleInfo();
-      document.getElementById("cyclePhaseTitle").textContent = `Phase ${info.phase}`;
-      document.getElementById("cycleNextPeriodText").textContent = `Prochaines règles estimées : ${info.nextStr} (dans ${info.daysUntilNext} j)`;
-      document.getElementById("cycleDayNumber").textContent = `J${info.dayOfCycle}`;
-      document.getElementById("cycleProgressBar").style.width = `${Math.min(100, Math.round((info.dayOfCycle / info.len) * 100))}%`;
-      document.getElementById("cycleAdviceFull").textContent = info.advice;
-
-      document.getElementById("inputLastPeriod").value = state.cycle.lastPeriod;
-      document.getElementById("inputCycleLen").value = state.cycle.cycleLength;
-      document.getElementById("inputPeriodLen").value = state.cycle.periodLength;
-
-      const sGrid = document.getElementById("symptomsGrid");
-      sGrid.innerHTML = "";
-      SYMPTOMS_LIST.forEach(sym => {
-        const active = state.cycle.symptoms.includes(sym);
-        const btn = document.createElement("button");
-        btn.className = `px-3.5 py-2 rounded-full text-xs font-bold border transition ${
-          active ? "bg-[#1A1A1E] text-white border-[#1A1A1E]" : "bg-white text-[#1A1A1E] border-[#DDD6CB]"
-        }`;
-        btn.textContent = sym;
-        btn.onclick = () => {
-          state.cycle.symptoms = active
-            ? state.cycle.symptoms.filter(s => s !== sym)
-            : [...state.cycle.symptoms, sym];
-          saveState();
-          renderCycleView();
-        };
-        sGrid.appendChild(btn);
-      });
-    }
-
-    /* =====================================================================
-       À FAIRE (STYLE TIIMO) & POMODORO
-       ===================================================================== */
-    const PRIORITY_RANK = { high: 0, med: 1, low: 2 };
-    const PRIORITY_LABEL = { high: "Haute", med: "Moyenne", low: "Basse" };
-    const PRIORITY_CLASS = { high: "p-high", med: "p-med", low: "p-low" };
-
-    function renderTodoView() {
-      const container = document.getElementById("todoListContainer");
-      container.innerHTML = "";
-
-      const base = state.vitalMode ? state.todos.filter(t => t.vital || t.priority === "high") : state.todos;
-      const filtered = base.filter(t => {
-        if (todoFilter === "done") return t.done;
-        if (todoFilter === "all") return true;
-        return !t.done && t.priority === todoFilter;
-      }).filter(t => t.title.toLowerCase().includes(searchQuery) || t.category.toLowerCase().includes(searchQuery));
-
-      const remaining = state.todos.filter(t => !t.done).length;
-      document.getElementById("todoStatsText").textContent = `${remaining} restante(s) • ${filtered.length} affichée(s)`;
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-xs text-[#6C6A65] text-center py-8 bg-[#F3EFE8] rounded-2xl border border-[#E5DFD5]">Aucune tâche dans ce filtre.</div>`;
-        return;
-      }
-
-      filtered.forEach(todo => {
-        const realIdx = state.todos.findIndex(x => x.id === todo.id);
-        const card = document.createElement("div");
-        card.className = `todo-card p-3.5 flex flex-wrap sm:flex-nowrap items-center gap-3 ${todo.done ? "opacity-60" : ""}`;
-        card.draggable = true;
-
-        card.addEventListener("dragstart", () => {
-          draggedTodoId = todo.id;
-          card.classList.add("dragging");
-        });
-        card.addEventListener("dragend", () => {
-          draggedTodoId = null;
-          card.classList.remove("dragging");
-        });
-        card.addEventListener("dragover", e => e.preventDefault());
-        card.addEventListener("drop", e => {
-          e.preventDefault();
-          if (!draggedTodoId || draggedTodoId === todo.id) return;
-          const fromIdx = state.todos.findIndex(x => x.id === draggedTodoId);
-          const toIdx = state.todos.findIndex(x => x.id === todo.id);
-          if (fromIdx < 0 || toIdx < 0) return;
-          const [moved] = state.todos.splice(fromIdx, 1);
-          state.todos.splice(toIdx, 0, moved);
-          saveState();
-          renderTodoView();
-        });
-
-        card.innerHTML = `
-          <span class="cursor-grab text-[#8E8980] select-none text-sm" title="Glisser pour trier">⋮⋮</span>
-          <button class="todo-check w-6 h-6 rounded-full border-2 border-[#1A1A1E] flex items-center justify-center text-xs font-bold shrink-0 ${todo.done ? "bg-[#1A1A1E] text-white" : ""}">${todo.done ? "✓" : ""}</button>
-          <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-sm font-bold ${todo.done ? "line-through text-[#6C6A65]" : ""}">${todo.title}</span>
-              <span class="priority-badge ${PRIORITY_CLASS[todo.priority]}">${PRIORITY_LABEL[todo.priority]}</span>
-              <span class="px-2 py-0.5 rounded-full bg-[#F3EFE8] text-[10px] font-bold text-[#6C6A65]">${todo.category}</span>
-              <span class="text-[11px] font-mono font-semibold text-[#6C6A65]">${todo.duration} min</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button class="todo-pomo px-3 py-1.5 rounded-full bg-[#B9CCF2] text-[#1A1A1E] text-[11px] font-extrabold hover:opacity-90" title="Lancer en Pomodoro">⏱ Focus</button>
-            <button class="todo-up w-8 h-8 rounded-full bg-[#F3EFE8] text-xs font-bold hover:bg-[#E5DFD5]" title="Monter">↑</button>
-            <button class="todo-down w-8 h-8 rounded-full bg-[#F3EFE8] text-xs font-bold hover:bg-[#E5DFD5]" title="Descendre">↓</button>
-            <button class="todo-del w-8 h-8 rounded-full bg-[#F3EFE8] text-xs font-bold hover:bg-[#F5B7DC]" title="Supprimer">✕</button>
-          </div>
-        `;
-
-        card.querySelector(".todo-check").onclick = () => {
-          todo.done = !todo.done;
-          saveState();
-          renderTodoView();
-          renderPomodoroView();
-        };
-        card.querySelector(".todo-pomo").onclick = () => {
-          state.pomodoro.activeTodoId = todo.id;
-          state.pomodoro.mode = "focus";
-          state.pomodoro.remainingSec = state.pomodoro.focusMin * 60;
-          state.pomodoro.running = true;
-          state.pomodoro.endsAt = null;
-          saveState();
-          switchTab("pomodoro");
-          renderPomodoroView();
-          showNotif("Pomodoro lancé", todo.title, "⏱", true);
-        };
-        card.querySelector(".todo-up").onclick = () => {
-          if (realIdx <= 0) return;
-          [state.todos[realIdx - 1], state.todos[realIdx]] = [state.todos[realIdx], state.todos[realIdx - 1]];
-          saveState();
-          renderTodoView();
-        };
-        card.querySelector(".todo-down").onclick = () => {
-          if (realIdx < 0 || realIdx >= state.todos.length - 1) return;
-          [state.todos[realIdx + 1], state.todos[realIdx]] = [state.todos[realIdx], state.todos[realIdx + 1]];
-          saveState();
-          renderTodoView();
-        };
-        card.querySelector(".todo-del").onclick = () => {
-          state.todos = state.todos.filter(x => x.id !== todo.id);
-          if (state.pomodoro.activeTodoId === todo.id) state.pomodoro.activeTodoId = null;
-          saveState();
-          renderTodoView();
-          renderPomodoroView();
-        };
-
-        container.appendChild(card);
-      });
-    }
-
-    function renderPomodoroView() {
-      const p = state.pomodoro;
-      const totalSec = (p.mode === "focus" ? p.focusMin : p.breakMin) * 60;
-      const rem = Math.max(0, Math.min(totalSec, p.remainingSec));
-      const mm = String(Math.floor(rem / 60)).padStart(2, "0");
-      const ss = String(rem % 60).padStart(2, "0");
-
-      document.getElementById("pomoTimeDisplay").textContent = `${mm}:${ss}`;
-      document.getElementById("pomoModeLabel").textContent = p.mode === "focus" ? "Focus" : "Pause douce";
-      document.getElementById("pomoCyclesDisplay").textContent = `${p.cycles} cycle(s) complété(s)`;
-
-      const activeTask = state.todos.find(t => t.id === p.activeTodoId);
-      document.getElementById("pomoActiveTaskLabel").textContent = activeTask ? activeTask.title : "Aucune tâche liée";
-
-      const circ = 2 * Math.PI * 92;
-      const ratio = totalSec > 0 ? rem / totalSec : 0;
-      const ring = document.getElementById("pomoRingProgress");
-      ring.style.strokeDasharray = circ.toFixed(2);
-      ring.style.strokeDashoffset = (circ * (1 - ratio)).toFixed(2);
-      ring.style.stroke = p.mode === "focus" ? "#1A1A1E" : "#5A7A2E";
-
-      document.querySelectorAll(".preset-btn").forEach(btn => {
-        const [f, b] = btn.dataset.preset.split(",").map(Number);
-        btn.classList.toggle("active", p.focusMin === f && p.breakMin === b);
-      });
-
-      const picker = document.getElementById("pomoTaskPicker");
-      picker.innerHTML = "";
-      const openTodos = state.todos.filter(t => !t.done);
-      if (openTodos.length === 0) {
-        picker.innerHTML = `<div class="text-xs text-[#6C6A65] py-4 text-center">Toutes les tâches sont terminées !</div>`;
-        return;
-      }
-      openTodos.forEach(t => {
-        const selected = t.id === p.activeTodoId;
-        const btn = document.createElement("button");
-        btn.className = `w-full flex items-center justify-between gap-2 p-3 rounded-xl border text-left transition ${
-          selected ? "bg-[#1A1A1E] text-white border-[#1A1A1E]" : "bg-white text-[#1A1A1E] border-[#DDD6CB]"
-        }`;
-        btn.innerHTML = `
-          <span class="text-xs font-bold truncate">${t.title}</span>
-          <span class="priority-badge ${PRIORITY_CLASS[t.priority]} shrink-0">${t.duration}m</span>
-        `;
-        btn.onclick = () => {
-          p.activeTodoId = t.id;
-          saveState();
-          renderPomodoroView();
-        };
-        picker.appendChild(btn);
-      });
-    }
-
-    function advancePomodoroSession() {
-      const p = state.pomodoro;
-      p.running = false;
-      if (p.mode === "focus") {
-        p.cycles += 1;
-        p.mode = "break";
-        p.remainingSec = p.breakMin * 60;
-        showNotif("Session terminée !", `Pause douce de ${p.breakMin} min.`, "☕", true);
-      } else {
-        p.mode = "focus";
-        p.remainingSec = p.focusMin * 60;
-        showNotif("Pause finie", `Prête pour un bloc de ${p.focusMin} min ?`, "⏱", true);
-      }
-      saveState();
-      renderPomodoroView();
-    }
-
-    /* =====================================================================
-       NAVIGATION & ÉVÉNEMENTS
-       ===================================================================== */
-    function switchTab(tab) {
-      document.querySelectorAll(".view-section").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      document.querySelectorAll(".mobile-nav").forEach(b => {
-        b.classList.toggle("text-[#F5B7DC]", b.dataset.tab === tab);
-        b.classList.toggle("text-[#9A99A1]", b.dataset.tab !== tab);
-      });
-    }
-
-    document.querySelectorAll(".nav-btn, .mobile-nav").forEach(b => {
-      b.addEventListener("click", () => switchTab(b.dataset.tab));
-    });
-    document.getElementById("btnGoRoutine").onclick = () => switchTab("routine");
-    document.getElementById("btnGoCycle").onclick = () => switchTab("cycle");
-
-    document.querySelectorAll("[data-filter]").forEach(p => {
-      p.addEventListener("click", () => {
-        activeFilter = p.dataset.filter;
-        document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("active", x === p));
-        renderDashboard();
-      });
-    });
-
-    document.getElementById("searchInput").addEventListener("input", e => {
-      searchQuery = e.target.value.trim().toLowerCase();
-      renderDashboard();
-      renderEventsList();
-    });
-
-    document.getElementById("btnAddWaterQuick").onclick = () => {
-      state.waterMl += 200;
-      saveState();
-      playMelody("drop");
-      renderTopKPIs();
-    };
-
-    const toggleVital = () => {
-      state.vitalMode = !state.vitalMode;
-      saveState();
-      renderAll();
-    };
-    document.getElementById("btnTopVital").onclick = toggleVital;
-    document.getElementById("btnVitalRoutine").onclick = toggleVital;
-    document.getElementById("btnVitalTodo").onclick = toggleVital;
-
-    // Événements À faire
-    document.getElementById("todoAddForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const title = document.getElementById("todoTitleInput").value.trim();
-      if (!title) return;
-      const duration = Math.max(1, Number(document.getElementById("todoDurationInput").value) || 15);
-      const category = document.getElementById("todoCategoryInput").value;
-      const priority = document.getElementById("todoPriorityInput").value;
-      state.todos.unshift({
-        id: "t-" + Date.now(),
-        title,
-        duration,
-        category,
-        priority,
-        vital: priority === "high",
-        done: false
-      });
-      document.getElementById("todoTitleInput").value = "";
-      saveState();
-      renderTodoView();
-      renderPomodoroView();
-      showNotif("Tâche ajoutée", `${title} (${PRIORITY_LABEL[priority]})`, "✓", false);
-    });
-
-    document.getElementById("btnSortByPriority").onclick = () => {
-      state.todos.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
-      saveState();
-      renderTodoView();
-      showNotif("Tri appliqué", "Tâches classées par priorité.", "↕", false);
-    };
-
-    document.querySelectorAll("[data-todo-filter]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        todoFilter = btn.dataset.todoFilter;
-        document.querySelectorAll("[data-todo-filter]").forEach(x => x.classList.toggle("active", x === btn));
-        renderTodoView();
-      });
-    });
-
-    // Événements Pomodoro
-    document.querySelectorAll(".preset-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const [f, b] = btn.dataset.preset.split(",").map(Number);
-        state.pomodoro.focusMin = f;
-        state.pomodoro.breakMin = b;
-        state.pomodoro.mode = "focus";
-        state.pomodoro.remainingSec = f * 60;
-        state.pomodoro.running = false;
-        saveState();
-        renderPomodoroView();
-      });
-    });
-
-    document.getElementById("btnPomoStart").onclick = () => {
-      getAudioCtx();
-      state.pomodoro.running = true;
-      saveState();
-      renderPomodoroView();
-    };
-    document.getElementById("btnPomoPause").onclick = () => {
-      state.pomodoro.running = false;
-      saveState();
-      renderPomodoroView();
-    };
-    document.getElementById("btnPomoReset").onclick = () => {
-      const p = state.pomodoro;
-      p.running = false;
-      p.remainingSec = (p.mode === "focus" ? p.focusMin : p.breakMin) * 60;
-      saveState();
-      renderPomodoroView();
-    };
-    document.getElementById("btnPomoNext").onclick = advancePomodoroSession;
-
-    /* =====================================================================
-       BOUTONS
-       ===================================================================== */
-    const $ = id => document.getElementById(id);
-    const modal = $("eventModal");
-    ["btnOpenModalTop", "btnOpenModalCal", "btnOpenModalRight"].forEach(id => {
-      $(id).onclick = () => { $("evtDate").value = selectedDate; modal.classList.add("open"); };
-    });
-    $("btnCloseModal").onclick = () => modal.classList.remove("open");
-    $("eventForm").addEventListener("submit", e => {
-      e.preventDefault();
-      state.events.push({ id: "e-" + Date.now(), title: $("evtTitle").value.trim(), date: $("evtDate").value, time: $("evtTime").value, category: $("evtCategory").value });
-      saveState();
-      $("evtTitle").value = "";
-      modal.classList.remove("open");
-      renderAll();
-    });
-    $("inputWakeTime").onchange = e => { if (e.target.value) { state.wakeTime = e.target.value; saveState(); renderAll(); } };
-    $("btnResetRoutine").onclick = () => { state.checkedTasks = {}; state.waterMl = 0; saveState(); renderAll(); };
-    $("inputLastPeriod").onchange = e => { if (e.target.value) { state.cycle.lastPeriod = e.target.value; saveState(); renderAll(); } };
-    $("inputCycleLen").onchange = e => { state.cycle.cycleLength = Number(e.target.value) || 28; saveState(); renderAll(); };
-    $("inputPeriodLen").onchange = e => { state.cycle.periodLength = Number(e.target.value) || 5; saveState(); renderAll(); };
-    $("selectMelody").onchange = e => { state.melody = e.target.value; saveState(); playMelody(); };
-    $("btnQuickNotif").onclick = $("btnTestSoundNotif").onclick = () => showNotif("Cadre Doux", "Voici ta petite musique.", "🎵");
-    $("islandClose").onclick = () => $("dynamicIsland").classList.remove("show");
-    $("prevMonthBtn").onclick = () => { if (--calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); };
-    $("nextMonthBtn").onclick = () => { if (++calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); };
-
-    // Sauvegarde et restauration (le code secret du serveur n'est pas inclus)
-    const dire = t => { $("backupStatus").textContent = t; };
-    $("btnBackup").onclick = async () => {
-      const fichier = new File([JSON.stringify({ app: "cadre-doux", data: state })], `cadre-doux-${localISO()}.txt`, { type: "text/plain" });
-      if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-        try { await navigator.share({ files: [fichier] }); dire("Vérifie que le fichier est bien dans Fichiers."); }
-        catch (e) { dire(e.name === "AbortError" ? "Sauvegarde annulée." : "Sauvegarde impossible."); }
-        return;
-      }
-      const lien = document.createElement("a");
-      lien.href = URL.createObjectURL(fichier);
-      lien.download = fichier.name;
-      lien.click();
-      dire("Fichier téléchargé.");
-    };
-    $("btnRestore").onclick = () => $("inputRestore").click();
-    $("inputRestore").onchange = async e => {
-      const fichier = e.target.files[0];
-      e.target.value = "";
-      if (!fichier) return;
-      try {
-        const s = JSON.parse(await fichier.text());
-        const d = s.data;
-        if (s.app !== "cadre-doux" || !Array.isArray(d.events) || !Array.isArray(d.todos)) throw new Error();
-        if (!confirm("Remplacer les données actuelles par cette sauvegarde ?")) return;
-        state = { ...defaultState, ...d, pomodoro: { ...defaultState.pomodoro, ...d.pomodoro, running: false }, cycle: { ...defaultState.cycle, ...d.cycle } };
-        saveState();
-        location.reload();
-      } catch { dire("Ce fichier n'est pas une sauvegarde Cadre Doux."); }
-    };
-
-    // iOS n'autorise le son qu'après un premier toucher
-    function debloquerAudio() {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      if (ctx.state !== "running") ctx.resume().catch(() => {});
-      const src = ctx.createBufferSource();
-      src.buffer = ctx.createBuffer(1, 1, 22050);
-      src.connect(ctx.destination);
-      src.start(0);
-    }
-    document.addEventListener("touchend", debloquerAudio);
-    document.addEventListener("click", debloquerAudio);
-
-    /* =====================================================================
-       NOTIFICATIONS PUSH
-       ===================================================================== */
-    const PUSH_KEY = "cadre_doux_push";
-    var push = {};
-    try { push = JSON.parse(localStorage.getItem(PUSH_KEY)) || {}; } catch {}
-    var swReg = null, syncTimer = null;
-    const savePush = () => localStorage.setItem(PUSH_KEY, JSON.stringify(push));
-    function pushActif() { return !!(push && push.active); }
-    const statut = t => { $("notifPermStatus").textContent = "Statut : " + t; };
-
-    async function api(path, body) {
-      const r = await fetch(push.url + path, {
-        method: body ? "POST" : "GET",
-        headers: { Authorization: "Bearer " + push.code, "Content-Type": "application/json" },
-        body: body ? JSON.stringify(body) : undefined,
-        keepalive: !!body
-      });
-      if (!r.ok) throw new Error(r.status === 401 ? "code secret incorrect" : "erreur serveur " + r.status);
-      return r.json();
-    }
-
-    function donneesAEnvoyer(sub) {
-      const p = state.pomodoro;
-      return {
-        subscription: sub,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        routine: ROUTINE_TASKS.filter(t => !state.vitalMode || t.vital)
-          .map(t => ({ time: addMinutes(state.wakeTime, t.offset), title: t.icon + " " + t.title, body: t.desc })),
-        events: state.events.filter(e => e.date >= todayISO)
-          .map(e => ({ date: e.date, time: e.time, title: "📌 " + e.title, body: e.category })),
-        pomodoro: p.running && p.endsAt
-          ? { at: p.endsAt, title: p.mode === "focus" ? "☕ Session terminée" : "⏱ Pause finie", body: p.mode === "focus" ? "Pause douce." : "Prête pour un nouveau bloc ?" }
-          : null
-      };
-    }
-
-    async function synchroniser() {
-      clearTimeout(syncTimer);
-      syncTimer = null;
-      if (!pushActif() || !swReg) return;
-      try {
-        const sub = await swReg.pushManager.getSubscription();
-        if (!sub) { push.active = false; savePush(); statut("à réactiver"); return; }
-        const data = donneesAEnvoyer(sub.toJSON());
-        const texte = JSON.stringify(data);
-        if (texte === push.dernier) return;
-        await api("/sync", data);
-        push.dernier = texte;
-        savePush();
-        statut("notifications actives ✓");
-      } catch (e) { statut("synchro impossible (" + e.message + ")"); }
-    }
-    function scheduleSync() {
-      if (typeof push === "undefined" || !push.active || syncTimer) return;
-      syncTimer = setTimeout(synchroniser, 1000);
-    }
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") synchroniser();
-    });
-
-    function versOctets(b64) {
-      const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/"));
-      return Uint8Array.from(s, c => c.charCodeAt(0));
-    }
-
-    $("inputServerUrl").value = push.url || "";
-    $("inputServerCode").value = push.code || "";
-
-    $("btnSaveServer").onclick = async () => {
-      const btn = $("btnSaveServer");
-      let url = $("inputServerUrl").value.trim().replace(/\/+$/, "");
-      const code = $("inputServerCode").value.trim();
-
-      if (!url || !code) {
-        btn.textContent = "⚠️ Remplis l'URL et le code";
-        statut("URL ou code manquant");
-        setTimeout(() => (btn.textContent = "Connecter"), 2500);
-        return;
-      }
-
-      if (!/^https?:\/\//.test(url)) url = "https://" + url;
-      btn.textContent = "⏳ Connexion...";
-      btn.disabled = true;
-
-      push = { url, code, active: false };
-      try {
-        push.publicKey = (await api("/key")).publicKey;
-        savePush();
-        btn.textContent = "✓ Connecté !";
-        statut("serveur connecté ✓ Appuie maintenant sur « Activer »");
-      } catch (e) {
-        btn.textContent = "❌ Erreur (réessayer)";
-        statut("connexion impossible (" + e.message + ")");
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    $("btnEnableNotifs").onclick = async () => {
-      debloquerAudio();
-      if (!swReg || !swReg.pushManager || !("Notification" in window)) {
-        statut("ouvre l'appli depuis son icône sur l'écran d'accueil (iOS 16.4 minimum)");
-        return;
-      }
-      if (!push.publicKey) { statut("connecte d'abord le serveur (étape 1)"); return; }
-      try {
-        await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versOctets(push.publicKey) });
-        push.active = true;
-        push.dernier = "";
-        savePush();
-        await synchroniser();
-      } catch (e) {
-        statut(Notification.permission === "denied" ? "refusé : Réglages iPhone > Notifications > Cadre Doux" : "activation impossible (" + e.message + ")");
-      }
-    };
-
-    $("btnTestPush").onclick = async () => {
-      if (!pushActif()) { statut("active d'abord les notifications"); return; }
-      try {
-        await synchroniser();
-        await api("/test", {});
-        statut("test envoyé : verrouille ton iPhone, il arrive dans 10 s");
-      } catch (e) { statut("test impossible (" + e.message + ")"); }
-    };
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js");
-      navigator.serviceWorker.ready.then(r => {
-        swReg = r;
-        if (pushActif()) { statut("notifications actives ✓"); synchroniser(); }
-      });
-      navigator.serviceWorker.addEventListener("message", e => {
-        const d = e.data || {};
-        if (d.kind !== "pomo" && document.visibilityState === "visible") showNotif(d.title, d.body, "🔔");
-      });
-    }
-
-    // Horloge & vérificateur automatique
-    function tick() {
-      const now = new Date();
-      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      document.getElementById("sidebarClock").textContent = hhmm;
-
-      if (localISO() !== todayISO) { location.reload(); return; }
-
-      const p = state.pomodoro;
-      if (p.running) {
-        if (!p.endsAt) saveState();
-        p.remainingSec = Math.max(0, Math.ceil((p.endsAt - Date.now()) / 1000));
-        if (p.remainingSec > 0) renderPomodoroView();
-        else advancePomodoroSession();
-      }
-
-      if (pushActif()) return;
-      const rappels = [
-        ...ROUTINE_TASKS.filter(t => !state.vitalMode || t.vital)
-          .map(t => ({ id: t.id, time: addMinutes(state.wakeTime, t.offset), title: t.title, body: t.desc, icon: t.icon })),
-        ...state.events.filter(e => e.date === todayISO)
-          .map(e => ({ id: e.id, time: e.time, title: e.title, body: e.category, icon: "📌" }))
-      ];
-      rappels.forEach(r => {
-        const key = `${todayISO}-${r.id}-${r.time}`;
-        if (r.time === hhmm && !state.firedNotifs[key]) {
-          state.firedNotifs[key] = true;
-          saveState();
-          showNotif(r.title, r.body, r.icon, true);
-        }
-      });
-    }
-
-    renderAll();
-    tick();
-    setInterval(tick, 1000);
-  </script>
-</body>
-</html>
-```[cite: 4, 5, 6]
+          <div
