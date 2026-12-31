@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Calendrier</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Calendrier" />
+  <meta name="theme-color" content="#FAF6F0" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg-cream:#FAF6F0;--bg-off:#F3EFE8;--ink:#1A1A1E;--ink-soft:#6C6A65;--yellow:#F7DA72;--pink:#F5B7DC;--olive:#B5C97B;--lavender:#B9CCF2;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    html,body{margin:0;padding:0;background:var(--bg-cream);color:var(--ink);font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+    button{touch-action:manipulation;cursor:pointer;}
+    .island-wrap{position:fixed;top:calc(var(--safe-top) + 10px);left:50%;transform:translateX(-50%);width:min(92vw,430px);z-index:1000;pointer-events:none;}
+    .dynamic-island{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:999px;background:#1A1A1E;color:#FAF6F0;box-shadow:0 18px 40px rgba(26,26,30,.25);opacity:0;transform:translateY(-28px) scale(.92);transition:transform .38s cubic-bezier(.22,1.25,.36,1),opacity .25s ease;}
+    .dynamic-island.show{opacity:1;transform:translateY(0) scale(1);}
+    .pastel-card{border-radius:22px;position:relative;overflow:hidden;transition:transform .16s ease;}
+    .pastel-card:active{transform:scale(.99);}
+    .nav-btn{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:14px;font-size:13.5px;font-weight:500;color:#A4A3A9;transition:all .18s ease;text-align:left;}
+    .nav-btn:hover{color:#fff;background:rgba(255,255,255,.06);}
+    .nav-btn.active{color:#fff;background:rgba(245,183,220,.14);}
+    .nav-btn.active .nav-icon{color:var(--pink);}
+    .filter-pill{padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid #D8D2C8;background:transparent;color:var(--ink);cursor:pointer;transition:all .15s ease;white-space:nowrap;}
+    .filter-pill.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+    .water-bar-col{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;}
+    .water-bar-track{width:14px;height:76px;border-radius:999px;background:rgba(26,26,30,.12);display:flex;align-items:flex-end;overflow:hidden;}
+    .water-bar-fill{width:100%;border-radius:999px;background:var(--ink);transition:height .3s ease;}
+    .cal-cell{aspect-ratio:1/1;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;cursor:pointer;position:relative;transition:background .15s ease;}
+    .cal-cell:hover{background:#E8E2D8;}
+    .cal-cell.selected{background:var(--pink);color:var(--ink);font-weight:800;}
+    .cal-cell.is-period-pred{box-shadow:inset 0 0 0 1.5px #E11D74;}
+    .cal-cell.is-period-decl{background:#E11D74;color:#fff;}
+    .cal-cell.is-ovu{background:#7FB3F5;color:#0B2E5C;}
+    .cal-cell.is-today{box-shadow:inset 0 0 0 1.5px #1A1A1E;}
+    .cal-cell.is-today.is-period-pred{box-shadow:inset 0 0 0 1.5px #E11D74,inset 0 0 0 3px #1A1A1E;}
+    .cal-dots{position:absolute;bottom:3px;display:flex;gap:2px;}
+    .cal-dot{width:4px;height:4px;border-radius:999px;}
+    .todo-card{background:#fff;border:1px solid #E5DFD5;border-radius:20px;transition:transform .16s ease,box-shadow .16s ease,opacity .16s ease;}
+    .todo-card.dragging{opacity:.65;transform:scale(.985);box-shadow:0 14px 28px rgba(26,26,30,.12);}
+    .priority-badge{padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.02em;}
+    .p-high{background:#F5B7DC;color:#1A1A1E;}
+    .p-med{background:#F7DA72;color:#1A1A1E;}
+    .p-low{background:#B9CCF2;color:#1A1A1E;}
+    .preset-btn.active{background:#1A1A1E;color:#fff;border-color:#1A1A1E;}
+    .view-section{display:none;animation:fadeIn .22s ease;}
+    .view-section.active{display:block;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+    .ios-bottom-nav{padding-bottom:calc(var(--safe-bottom) + 8px);}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(26,26,30,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:950;display:none;align-items:center;justify-content:center;padding:16px;}
+    .modal-backdrop.open{display:flex;}
+    .chip{padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #DDD6CB;background:#fff;color:var(--ink);transition:all .15s ease;}
+    .chip.on{background:#1A1A1E;color:#fff;border-color:#1A1A1E;}
+    .chip.mood.on{background:#B9CCF2;color:#1A1A1E;border-color:#A4B9E3;}
+    .chip.discharge.on{background:#F5B7DC;color:#1A1A1E;border-color:#EBB2D3;}
+    ::-webkit-scrollbar{width:6px;height:6px;}
+    ::-webkit-scrollbar-thumb{background:#D8D2C8;border-radius:999px;}
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div class="island-wrap" aria-live="polite">
+    <div id="dynamicIsland" class="dynamic-island" role="status">
+      <div id="islandIcon" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-base shrink-0">🔔</div>
+      <div class="flex-1 min-w-0">
+        <div id="islandTitle" class="text-xs font-bold text-[#F5B7DC] truncate">Notification</div>
+        <div id="islandBody" class="text-xs text-[#FAF6F0]/90 truncate">Prête</div>
+      </div>
+      <button id="islandClose" class="w-7 h-7 rounded-full bg-white/10 text-xs flex items-center justify-center">✕</button>
+    </div>
+  </div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <aside class="hidden lg:flex lg:flex-col w-60 shrink-0 bg-[#1A1A1E] text-white p-5 justify-between sticky top-0 h-screen">
+      <div>
+        <div class="flex items-center gap-3 px-2 mb-8">
+          <div class="w-9 h-9 rounded-full bg-[#F5B7DC] text-[#1A1A1E] flex items-center justify-center font-extrabold text-sm">CD</div>
+          <div>
+            <div class="font-bold text-lg tracking-tight leading-none">Calendrier</div>
+            <div class="text-[10px] text-[#8E8D93] mt-1">PWA</div>
+          </div>
+        </div>
+        <div class="text-[10px] uppercase tracking-wider text-[#6E6D73] font-semibold px-3 mb-2">Général</div>
+        <nav class="space-y-1">
+          <button class="nav-btn active" data-tab="dashboard"><span class="nav-icon">⊞</span><span>Dashboard</span></button>
+          <button class="nav-btn" data-tab="todo"><span class="nav-icon">✓</span><span>À faire</span></button>
+          <button class="nav-btn" data-tab="pomodoro"><span class="nav-icon">⏱</span><span>Pomodoro</span></button>
+          <button class="nav-btn" data-tab="calendar"><span class="nav-icon">◫</span><span>Calendrier &amp; RDV</span></button>
+          <button class="nav-btn" data-tab="cycle"><span class="nav-icon">◐</span><span>Cycle menstruel</span></button>
+          <button class="nav-btn" data-tab="routine"><span class="nav-icon">◔</span><span>Routine &amp; Eau</span></button>
+        </nav>
+        <div class="text-[10px] uppercase tracking-wider text-[#6E6D73] font-semibold px-3 mt-7 mb-2">Outils</div>
+        <nav class="space-y-1">
+          <button class="nav-btn" data-tab="settings"><span class="nav-icon">⚙</span><span>Paramètres</span></button>
+        </nav>
+      </div>
+      <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-[#A4A3A9]">Heure locale</span>
+          <span id="sidebarClock" class="font-mono font-bold text-[#F7DA72]">--:--</span>
+        </div>
+        <div class="text-[11px] text-[#A4A3A9] leading-snug">Mode <span id="sidebarVitalText" class="text-white font-semibold">Complet</span></div>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-28 lg:pb-8">
+      <header class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+        <div class="flex flex-wrap items-center gap-2 bg-[#F3EFE8] rounded-full px-3 py-2 border border-[#E5DFD5] flex-1 max-w-2xl">
+          <span class="w-8 h-8 rounded-full bg-[#F5B7DC] flex items-center justify-center text-sm shrink-0">⌕</span>
+          <input id="searchInput" type="text" placeholder="Rechercher un RDV, une tâche..." class="bg-transparent outline-none text-sm flex-1 min-w-[140px] placeholder:text-[#8E8980]" />
+          <div class="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#DDD6CB]">
+            <button class="filter-pill active" data-filter="all">Tout</button>
+            <button class="filter-pill" data-filter="eau">Eau</button>
+            <button class="filter-pill" data-filter="sport">Sport</button>
+            <button class="filter-pill" data-filter="hygiene">Hygiène</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-end md:self-auto">
+          <button id="btnQuickNotif" class="w-10 h-10 rounded-full bg-[#1A1A1E] text-white flex items-center justify-center text-sm hover:opacity-90 transition" title="Tester notification + musique">🔔</button>
+          <button id="btnTopVital" class="px-3.5 h-10 rounded-full border border-[#1A1A1E] text-xs font-bold flex items-center gap-1.5 transition">
+            <span>🛡️</span><span id="topVitalLabel">Min. Vital</span>
+          </button>
+          <button id="btnOpenModalTop" class="lg:hidden px-3.5 h-10 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">+ RDV</button>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view-section active space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Bonjour ✨</h1>
+            <p class="text-sm text-[#6C6A65] mt-1">Un cadre doux et visuel pour aujourd'hui. <span id="dashSummaryText" class="font-semibold text-[#1A1A1E]"></span></p>
+          </div>
+          <button id="btnGoRoutine" class="text-xs font-bold underline underline-offset-4 text-[#1A1A1E]">Tout voir →</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="pastel-card bg-[#F7DA72] p-5">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <div class="text-sm font-bold">Hydratation (1,5 L)</div>
+                <div class="mt-2 flex items-baseline gap-2">
+                  <span id="cardWaterVal" class="text-2xl font-extrabold">0 ml</span>
+                  <span id="cardWaterGoal" class="text-xs font-semibold opacity-70">/ 1500 ml</span>
+                </div>
+              </div>
+              <button id="btnAddWaterQuick" class="px-3 py-1.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">+ 200 ml</button>
+            </div>
+            <div id="waterBarsContainer" class="flex items-end justify-between gap-2 px-1 pt-2"></div>
+            <div class="flex justify-between text-[10px] font-semibold opacity-65 mt-2 px-1"><span>07h30</span><span>14h00</span><span>20h30</span></div>
+          </div>
+
+          <div class="pastel-card bg-[#F5B7DC] p-5">
+            <div class="flex items-start justify-between mb-2">
+              <div>
+                <div class="text-sm font-bold">Sommeil &amp; Énergie</div>
+                <div class="mt-2 flex items-center gap-4 text-xs">
+                  <div><div class="font-extrabold text-base" id="cardWakeTime">07:30</div><div class="opacity-70 text-[10px] uppercase">Réveil</div></div>
+                  <div><div class="font-extrabold text-base">23:30</div><div class="opacity-70 text-[10px] uppercase">Cible</div></div>
+                  <div><div class="font-extrabold text-base" id="cardCycleBadge">J-1</div><div class="opacity-70 text-[10px] uppercase">Cycle</div></div>
+                </div>
+              </div>
+              <span class="text-2xl opacity-30">♥</span>
+            </div>
+            <svg viewBox="0 0 320 75" class="w-full h-16 mt-2" aria-label="Courbe d'énergie">
+              <path d="M0,55 C45,45 60,22 100,28 C140,34 155,14 195,20 C235,26 250,42 320,30" fill="none" stroke="#1A1A1E" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="195" cy="20" r="5" fill="#1A1A1E"/>
+              <line x1="195" y1="20" x2="195" y2="70" stroke="#1A1A1E" stroke-dasharray="3 3" stroke-opacity="0.4"/>
+            </svg>
+            <div class="flex justify-between text-[10px] font-semibold opacity-65"><span>08h</span><span>12h</span><span>16h</span><span>20h</span><span>23h30</span></div>
+          </div>
+
+          <div class="pastel-card bg-[#B5C97B] p-5 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold mb-2">Sport &amp; Hygiène</div>
+              <div class="flex items-center gap-4 text-xs">
+                <div><div id="oliveDone" class="text-xl font-extrabold">0</div><div class="opacity-75 text-[10px] uppercase">Validées</div></div>
+                <div><div id="oliveLeft" class="text-xl font-extrabold">0</div><div class="opacity-75 text-[10px] uppercase">Restantes</div></div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-bold bg-[#1A1A1E]/10 px-3 py-1 rounded-full">Mer &amp; Sam</div>
+              <div class="text-[10px] opacity-75 mt-1">Linge &amp; Lave-vaisselle</div>
+            </div>
+          </div>
+
+          <div class="pastel-card bg-[#B9CCF2] p-5 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold mb-2">Lecture &amp; Mentale</div>
+              <div class="flex items-center gap-4 text-xs">
+                <div><div class="text-xl font-extrabold">20 min</div><div class="opacity-75 text-[10px] uppercase">Lecture</div></div>
+                <div><div id="lavPhase" class="text-sm font-extrabold">Folliculaire</div><div class="opacity-75 text-[10px] uppercase">Phase</div></div>
+              </div>
+            </div>
+            <button id="btnGoCycle" class="px-3 py-1.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">Cycle</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="bg-[#F3EFE8] rounded-[22px] p-4 border border-[#E5DFD5]">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold">Prochaines tâches</h2>
+              <span class="px-2.5 py-1 rounded-full bg-[#1A1A1E] text-white text-[10px] font-bold">Aujourd'hui</span>
+            </div>
+            <div id="dashTasksList" class="space-y-2"></div>
+          </div>
+          <div class="bg-[#F5B7DC]/45 rounded-[22px] p-5 border border-[#EBB2D3]">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-bold">Aperçu Cycle &amp; Douceur</h2>
+              <span id="dashNextPeriodPill" class="px-2.5 py-1 rounded-full bg-white/80 text-[10px] font-bold">--</span>
+            </div>
+            <p id="dashCycleAdvice" class="text-xs text-[#1A1A1E]/85 leading-relaxed mb-3"></p>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-full bg-white/70 text-[#1A1A1E] text-[10px] font-semibold">EDF 23h30–7h30</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- À FAIRE -->
+      <section id="view-todo" class="view-section space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight">À faire</h2>
+            <p class="text-xs sm:text-sm text-[#6C6A65]">Ordonne par priorité, glisse pour trier ou lance un bloc en Pomodoro.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSortByPriority" class="px-3.5 py-2 rounded-full bg-white border border-[#DDD6CB] text-xs font-bold hover:bg-[#F3EFE8]">↕ Tri auto priorité</button>
+            <button id="btnVitalTodo" class="px-3.5 py-2 rounded-full border border-[#1A1A1E] text-xs font-bold">🛡️ Min. Vital</button>
+          </div>
+        </div>
+
+        <form id="todoAddForm" class="bg-[#F3EFE8] rounded-[22px] p-4 border border-[#E5DFD5] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+          <input id="todoTitleInput" required type="text" placeholder="Nouvelle tâche (ex: Plier le linge, Lire 10 pages...)" class="sm:col-span-5 bg-white border border-[#DDD6CB] rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus:border-[#1A1A1E]" />
+          <input id="todoDurationInput" type="number" min="1" max="180" value="15" aria-label="Durée en minutes" class="sm:col-span-2 bg-white border border-[#DDD6CB] rounded-xl px-3 py-2.5 text-sm font-semibold" />
+          <select id="todoCategoryInput" class="sm:col-span-2 bg-white border border-[#DDD6CB] rounded-xl px-2.5 py-2.5 text-xs font-bold">
+            <option value="Perso">Perso</option>
+            <option value="Hygiène">Hygiène</option>
+            <option value="Sport">Sport</option>
+            <option value="Lecture">Lecture</option>
+            <option value="Mentale">Mentale</option>
+            <option value="Maison">Maison</option>
+          </select>
+          <select id="todoPriorityInput" class="sm:col-span-2 bg-white border border-[#DDD6CB] rounded-xl px-2.5 py-2.5 text-xs font-bold">
+            <option value="high">Haute</option>
+            <option value="med" selected>Moyenne</option>
+            <option value="low">Basse</option>
+          </select>
+          <button type="submit" class="sm:col-span-1 py-2.5 px-3 rounded-xl bg-[#1A1A1E] text-white text-xs font-extrabold hover:opacity-90">+</button>
+        </form>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-1.5" id="todoFiltersBar">
+            <button class="filter-pill active" data-todo-filter="all">Toutes</button>
+            <button class="filter-pill" data-todo-filter="high">Haute</button>
+            <button class="filter-pill" data-todo-filter="med">Moyenne</button>
+            <button class="filter-pill" data-todo-filter="low">Basse</button>
+            <button class="filter-pill" data-todo-filter="done">Terminées</button>
+          </div>
+          <span id="todoStatsText" class="text-xs font-semibold text-[#6C6A65]">0 tâche</span>
+        </div>
+
+        <div id="todoListContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- POMODORO -->
+      <section id="view-pomodoro" class="view-section space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 pastel-card bg-[#B9CCF2]/55 border border-[#A4B9E3] p-6 flex flex-col items-center text-center">
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+              <button class="filter-pill preset-btn active" data-preset="25,5">25 / 5 Classique</button>
+              <button class="filter-pill preset-btn" data-preset="45,10">45 / 10 Focus</button>
+              <button class="filter-pill preset-btn" data-preset="15,3">15 / 3 Doux</button>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/80 text-xs font-bold mb-4">
+              <span id="pomoModeLabel">Focus</span><span>•</span><span id="pomoActiveTaskLabel">Aucune tâche liée</span>
+            </div>
+            <div class="relative w-56 h-56 flex items-center justify-center my-1">
+              <svg viewBox="0 0 220 220" class="w-full h-full -rotate-90">
+                <circle cx="110" cy="110" r="92" fill="none" stroke="rgba(26,26,30,0.12)" stroke-width="14" />
+                <circle id="pomoRingProgress" cx="110" cy="110" r="92" fill="none" stroke="#1A1A1E" stroke-width="14" stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <div id="pomoTimeDisplay" class="text-4xl font-extrabold font-mono tracking-tight">25:00</div>
+                <div id="pomoCyclesDisplay" class="text-xs font-bold text-[#1A1A1E]/75 mt-1">0 cycle complété</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5">
+              <button id="btnPomoStart" class="px-6 py-3 rounded-full bg-[#1A1A1E] text-white text-xs font-extrabold hover:opacity-90">▶ Démarrer</button>
+              <button id="btnPomoPause" class="px-5 py-3 rounded-full bg-white border border-[#1A1A1E] text-[#1A1A1E] text-xs font-extrabold">⏸ Pause</button>
+              <button id="btnPomoReset" class="px-4 py-3 rounded-full bg-white/80 border border-[#DDD6CB] text-xs font-bold">↺ Reset</button>
+              <button id="btnPomoNext" class="px-4 py-3 rounded-full bg-[#F7DA72] border border-[#1A1A1E]/20 text-[#1A1A1E] text-xs font-bold">Session suivante →</button>
+            </div>
+          </div>
+          <div class="lg:col-span-5 bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] flex flex-col justify-between space-y-4">
+            <div>
+              <h3 class="text-sm font-extrabold mb-1">Lier une tâche « À faire »</h3>
+              <p class="text-xs text-[#6C6A65] mb-3">Choisis une tâche pour garder ton focus clair pendant le minuteur.</p>
+              <div id="pomoTaskPicker" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+            <div class="pastel-card bg-[#F7DA72]/60 p-3.5 text-xs font-medium text-[#1A1A1E]">
+              💡 <strong>Astuce :</strong> si 25 min te semblent longues, passe en <strong>15 / 3 Doux</strong>.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDRIER & RDV -->
+      <section id="view-calendar" class="view-section space-y-4">
+        <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5]">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-extrabold">Mes rendez-vous &amp; rappels</h2>
+            <button id="btnOpenModalCal" class="px-4 py-2 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">+ Ajouter un RDV</button>
+          </div>
+          <div id="allEventsList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- CYCLE MENSTRUEL -->
+      <section id="view-cycle" class="view-section space-y-4">
+        <div class="pastel-card bg-[#F5B7DC] p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider opacity-75">Phase actuelle</span>
+              <h2 id="cyclePhaseTitle" class="text-2xl font-extrabold mt-1">Phase Folliculaire</h2>
+              <p id="cycleNextPeriodText" class="text-xs font-semibold opacity-80 mt-1"></p>
+            </div>
+            <div class="px-4 py-2 rounded-2xl bg-white/70 text-center">
+              <div id="cycleDayNumber" class="text-2xl font-extrabold">J1</div>
+              <div class="text-[10px] uppercase font-bold opacity-70">du cycle</div>
+            </div>
+          </div>
+          <div class="w-full h-3 bg-white/50 rounded-full overflow-hidden mt-4">
+            <div id="cycleProgressBar" class="h-full bg-[#1A1A1E] rounded-full transition-all duration-300" style="width: 30%;"></div>
+          </div>
+          <p id="cycleAdviceFull" class="text-xs sm:text-sm mt-4 font-medium leading-relaxed"></p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="btnDeclarePeriod" class="px-5 py-3 rounded-full bg-[#E11D74] text-white text-xs font-extrabold">🩸 J'ai mes règles aujourd'hui</button>
+          <button id="btnDeclareOvulation" class="px-5 py-3 rounded-full bg-[#7FB3F5] text-[#0B2E5C] text-xs font-extrabold">🥚 Je suis en ovulation</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] space-y-3">
+            <h3 class="text-sm font-bold">Paramètres de mon cycle</h3>
+            <div>
+              <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Premier jour des dernières règles</label>
+              <input id="inputLastPeriod" type="date" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Durée du cycle (j)</label>
+                <input id="inputCycleLen" type="number" min="20" max="45" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Durée des règles (j)</label>
+                <input id="inputPeriodLen" type="number" min="2" max="10" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm font-semibold" />
+              </div>
+            </div>
+            <div class="text-[11px] text-[#6C6A65] leading-relaxed">
+              <span class="inline-block w-3 h-3 rounded-full bg-[#E11D74] align-middle"></span> jour de règles déclaré ·
+              <span class="inline-block w-3 h-3 rounded-full border-2 border-[#E11D74] align-middle"></span> règles prévues ·
+              <span class="inline-block w-3 h-3 rounded-full bg-[#7FB3F5] align-middle"></span> ovulation prévue
+            </div>
+          </div>
+          <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5]">
+            <h3 class="text-sm font-bold mb-3">Symptômes ressentis aujourd'hui</h3>
+            <div id="symptomsGrid" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5]">
+            <h3 class="text-sm font-bold mb-3">Humeur du jour</h3>
+            <div id="moodGrid" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5]">
+            <h3 class="text-sm font-bold mb-3">Pertes vaginales</h3>
+            <div id="dischargeGrid" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROUTINE & EAU -->
+      <section id="view-routine" class="view-section space-y-4">
+        <div class="bg-[#F3EFE8] rounded-[22px] p-4 border border-[#E5DFD5] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-xl">🌅</span>
+            <div>
+              <label for="inputWakeTime" class="block text-xs font-semibold text-[#6C6A65]">Heure de réveil (décale toute la routine)</label>
+              <input id="inputWakeTime" type="time" class="mt-0.5 bg-white border border-[#DDD6CB] rounded-xl px-3 py-1.5 text-sm font-bold" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnVitalRoutine" class="px-4 py-2 rounded-full border border-[#1A1A1E] text-xs font-bold">🛡️ Mode Minimum Vital</button>
+            <button id="btnResetRoutine" class="px-3 py-2 rounded-full bg-white border border-[#DDD6CB] text-xs font-bold">↺ Jour</button>
+            <button id="btnAddRoutine" class="px-4 py-2 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">+ Activité</button>
+          </div>
+        </div>
+
+        <div id="routineFullList" class="space-y-2.5"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          <div class="pastel-card bg-[#B5C97B]/45 p-5 border border-[#A8BC6E]">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold">Rappels hebdomadaires</h3>
+              <button id="btnAddWeekly" class="px-3 py-1.5 rounded-full bg-[#1A1A1E] text-white text-[11px] font-bold">+ Ajouter</button>
+            </div>
+            <div id="weeklyList" class="space-y-1.5"></div>
+          </div>
+          <div class="pastel-card bg-[#B9CCF2]/45 p-5 border border-[#A4B9E3]">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold">Rappels mensuels</h3>
+              <button id="btnAddMonthly" class="px-3 py-1.5 rounded-full bg-[#1A1A1E] text-white text-[11px] font-bold">+ Ajouter</button>
+            </div>
+            <div id="monthlyList" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARAMÈTRES -->
+      <section id="view-settings" class="view-section space-y-4">
+        <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] space-y-4">
+          <h2 class="text-lg font-extrabold">Notifications &amp; Musique douce</h2>
+          <p class="text-xs font-bold">Étape 1 : connecter ton serveur</p>
+          <input id="inputServerUrl" type="url" autocapitalize="off" autocorrect="off" placeholder="https://ton-worker.workers.dev" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-base" />
+          <input id="inputServerCode" type="password" placeholder="Ton code secret" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-base" />
+          <button id="btnSaveServer" type="button" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">Connecter</button>
+          <p class="text-xs font-bold">Étape 2 : autoriser et tester</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnEnableNotifs" type="button" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">🔔 Activer les notifs iOS</button>
+            <button id="btnTestPush" type="button" class="px-5 py-2.5 rounded-full bg-[#B9CCF2] text-xs font-bold">📨 Tester le push</button>
+            <button id="btnTestSoundNotif" type="button" class="px-5 py-2.5 rounded-full bg-[#F5B7DC] text-xs font-bold">🎵 Écouter la musique</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="text-xs font-bold">Mélodie :</label>
+            <select id="selectMelody" class="bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="chime">🎶 Carillon doux</option>
+              <option value="lofi">🎹 Accord Lo-Fi</option>
+              <option value="drop">💧 Goutte d'eau</option>
+            </select>
+            <span id="notifPermStatus" class="text-xs text-[#6C6A65]">Statut : non activé</span>
+          </div>
+        </div>
+
+        <div class="bg-[#F3EFE8] rounded-[22px] p-5 border border-[#E5DFD5] space-y-3">
+          <h2 class="text-lg font-extrabold">Sauvegarde</h2>
+          <p class="text-xs text-[#6C6A65]">Crée un fichier avec tes RDV, tâches et cycle, à ranger dans un endroit privé.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnBackup" type="button" class="px-5 py-2.5 rounded-full bg-[#1A1A1E] text-white text-xs font-bold">💾 Sauvegarder</button>
+            <button id="btnRestore" type="button" class="px-5 py-2.5 rounded-full border border-[#1A1A1E] text-xs font-bold">📂 Restaurer</button>
+          </div>
+          <input id="inputRestore" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" />
+          <p id="backupStatus" class="text-xs text-[#6C6A65]"></p>
+        </div>
+
+        <div class="pastel-card bg-[#F7DA72]/55 p-5 border border-[#E6C961]">
+          <h3 class="text-sm font-bold mb-2">📱 Installer sur iPhone via Safari</h3>
+          <ol class="text-xs space-y-1.5 list-decimal list-inside text-[#1A1A1E]">
+            <li>Ouvre ce fichier dans <strong>Safari</strong> sur ton iPhone.</li>
+            <li>Appuie sur le bouton <strong>Partager</strong>.</li>
+            <li>Choisis <strong>Sur l'écran d'accueil</strong> puis <strong>Ajouter</strong>.</li>
+            <li>L'app s'ouvre en plein écran et garde tes données en local.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <aside class="hidden lg:flex lg:flex-col w-80 xl:w-[340px] shrink-0 bg-[#F3EFE8] border-l border-[#E5DFD5] p-5 sticky top-0 h-screen overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <button id="prevMonthBtn" class="w-8 h-8 rounded-full hover:bg-[#E5DFD5] flex items-center justify-center font-bold">←</button>
+        <div id="calMonthBadge" class="px-4 py-1 rounded-full bg-[#F5B7DC] text-xs font-extrabold capitalize">--</div>
+        <button id="nextMonthBtn" class="w-8 h-8 rounded-full hover:bg-[#E5DFD5] flex items-center justify-center font-bold">→</button>
+      </div>
+      <div class="grid grid-cols-7 text-center text-[10px] font-bold text-[#8E8980] mb-1">
+        <div>LU</div><div>MA</div><div>ME</div><div>JE</div><div>VE</div><div>SA</div><div>DI</div>
+      </div>
+      <div id="miniCalGrid" class="grid grid-cols-7 gap-1 mb-4"></div>
+      <button id="btnOpenModalRight" class="w-full py-3 rounded-full bg-[#1A1A1E] text-white text-xs font-bold hover:opacity-90 transition mb-5">+ Ajouter un RDV</button>
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div id="selectedDateHeading" class="text-sm font-extrabold">Aujourd'hui</div>
+          <div class="text-[10px] text-[#6C6A65] font-semibold">Timeline quotidienne</div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-[#1A1A1E] text-white text-[10px] font-bold">Tout</span>
+      </div>
+      <div id="rightTimeline" class="space-y-2.5 flex-1"></div>
+    </aside>
+  </div>
+
+  <nav class="lg:hidden ios-bottom-nav fixed bottom-0 left-0 right-0 bg-[#1A1A1E] text-white flex justify-around pt-2 px-1 z-50 border-t border-white/10">
+    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#F5B7DC]" data-tab="dashboard"><span class="text-base">⊞</span><span>Accueil</span></button>
+    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="todo"><span class="text-base">✓</span><span>À faire</span></button>
+    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="pomodoro"><span class="text-base">⏱</span><span>Pomo</span></button>
+    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="calendar"><span class="text-base">◫</span><span>RDV</span></button>
+    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="cycle"><span class="text-base">◐</span><span>Cycle</span></button>
+    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="routine"><span class="text-base">◔</span><span>Routine</span></button>
+    <button class="mobile-nav flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#9A99A1]" data-tab="settings"><span class="text-base">⚙</span><span>Réglages</span></button>
+  </nav>
+
+  <!-- MODALE RDV -->
+  <div id="eventModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-[#FAF6F0] rounded-[24px] p-6 w-full max-w-sm border border-[#E5DFD5] shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-base font-extrabold">Ajouter un RDV</h3>
+        <button id="btnCloseModal" class="w-8 h-8 rounded-full bg-[#EAE4DA] text-xs font-bold">✕</button>
+      </div>
+      <form id="eventForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Titre</label>
+          <input id="evtTitle" required type="text" placeholder="Ex: Médecin, Marche, Coiffeur..." class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Date</label>
+            <input id="evtDate" required type="date" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Heure</label>
+            <input id="evtTime" required type="time" value="14:00" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Catégorie</label>
+          <select id="evtCategory" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm">
+            <option value="RDV médical">RDV médical</option>
+            <option value="Sport">Sport</option>
+            <option value="Perso">Perso</option>
+            <option value="Rappel">Rappel</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-full bg-[#1A1A1E] text-white text-xs font-bold mt-2">Enregistrer le RDV</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE ACTIVITÉ ROUTINE -->
+  <div id="routineModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="bg-[#FAF6F0] rounded-[24px] p-6 w-full max-w-sm border border-[#E5DFD5] shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="routineModalTitle" class="text-base font-extrabold">Ajouter une activité</h3>
+        <button id="btnCloseRoutineModal" class="w-8 h-8 rounded-full bg-[#EAE4DA] text-xs font-bold">✕</button>
+      </div>
+      <form id="routineForm" class="space-y-3">
+        <input type="hidden" id="rtId" />
+        <div class="grid grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Emoji</label>
+            <input id="rtIcon" type="text" maxlength="4" placeholder="💧" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm text-center" />
+          </div>
+          <div class="col-span-3">
+            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Titre</label>
+            <input id="rtTitle" required type="text" placeholder="Eau (+200 ml)" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Description</label>
+          <input id="rtDesc" type="text" placeholder="Cumul 400 ml" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Heure</label>
+            <input id="rtTime" type="time" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Catégorie</label>
+            <select id="rtCat" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm">
+              <option value="eau">💧 Hydratation</option>
+              <option value="hygiene">🧼 Hygiène</option>
+              <option value="sport">🏃 Sport</option>
+              <option value="lecture">📖 Lecture</option>
+              <option value="mentale">🧘 Mentale</option>
+              <option value="perso">✨ Perso</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#6C6A65] mb-1">Eau ajoutée (ml)</label>
+            <input id="rtWater" type="number" min="0" step="50" value="0" class="w-full bg-white border border-[#DDD6CB] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2 text-xs font-bold pb-2">
+              <input id="rtVital" type="checkbox" class="w-4 h-4" /> Minimum vital
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-full bg-[#1A1A1E] text-white text-xs font-bold mt-2">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
