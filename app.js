@@ -362,13 +362,41 @@ function renderDashboard() {
 function renderRoutine() {
   const wrap = document.getElementById("routineFullList");
   wrap.innerHTML = "";
-  const list = state.vitalMode ? state.routine.filter(t => t.vital) : state.routine;
-  list.forEach(t => {
+
+  const tasks = (state.vitalMode ? state.routine.filter(t => t.vital) : state.routine)
+    .map(t => ({ kind: "task", time: addMinutes(state.wakeTime, t.offset), ref: t }));
+  const evts = state.events.filter(e => e.date === todayISO)
+    .map(e => ({ kind: "event", time: e.time, ref: e }));
+  const merged = [...tasks, ...evts].sort((a, b) => a.time.localeCompare(b.time));
+
+  merged.forEach(item => {
+    if (item.kind === "event") {
+      const e = item.ref;
+      const row = document.createElement("div");
+      row.className = "flex items-center gap-3 p-3.5 rounded-2xl border border-[#EBB2D3] bg-[#F5B7DC]/45";
+      row.innerHTML = `
+        <span class="px-2.5 py-1 rounded-xl bg-white text-xs font-mono font-bold shrink-0">${e.time}</span>
+        <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-xs shrink-0">📌</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-bold truncate">${e.title}</div>
+          <div class="text-xs text-[#6C6A65]">${e.category} · RDV du calendrier</div>
+        </div>
+        <button class="ev-del w-8 h-8 rounded-full bg-white text-xs font-bold shrink-0" title="Supprimer">✕</button>
+      `;
+      row.querySelector(".ev-del").onclick = () => {
+        state.events = state.events.filter(x => x.id !== e.id);
+        saveState(); renderAll();
+      };
+      wrap.appendChild(row);
+      return;
+    }
+
+    const t = item.ref;
     const isDone = !!state.checkedTasks[t.id];
     const row = document.createElement("div");
     row.className = `flex items-center gap-3 p-3.5 rounded-2xl border border-[#E5DFD5] bg-[#F3EFE8] transition ${isDone ? "opacity-55" : ""}`;
     row.innerHTML = `
-      <span class="px-2.5 py-1 rounded-xl bg-white text-xs font-mono font-bold shrink-0">${addMinutes(state.wakeTime, t.offset)}</span>
+      <button class="rt-time px-2.5 py-1 rounded-xl bg-white text-xs font-mono font-bold shrink-0" title="Modifier l'heure">${item.time}</button>
       <button class="rt-check w-6 h-6 rounded-full border-2 border-[#1A1A1E] flex items-center justify-center text-xs font-bold shrink-0 ${isDone ? "bg-[#1A1A1E] text-white" : ""}">${isDone ? "✓" : ""}</button>
       <div class="flex-1 min-w-0">
         <div class="text-sm font-bold ${isDone ? "line-through" : ""}">${t.icon || ""} ${t.title}</div>
@@ -378,6 +406,7 @@ function renderRoutine() {
       <button class="rt-edit w-8 h-8 rounded-full bg-white text-xs font-bold shrink-0" title="Modifier">✏️</button>
       <button class="rt-del w-8 h-8 rounded-full bg-white text-xs font-bold shrink-0" title="Supprimer">✕</button>
     `;
+    row.querySelector(".rt-time").onclick = () => openRoutineModal(t);
     row.querySelector(".rt-check").onclick = () => toggleTask(t);
     row.querySelector(".rt-edit").onclick = () => openRoutineModal(t);
     row.querySelector(".rt-del").onclick = () => {
