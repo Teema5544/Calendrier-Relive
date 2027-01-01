@@ -38,9 +38,9 @@ const DEFAULT_WEEKLY = [
 ];
 
 const DEFAULT_MONTHLY = [
-  { id: "m1", freq: "Toutes les 1-2 semaines", title: "Changer les draps et taies" },
-  { id: "m2", freq: "1x / mois", title: "Filtre lave-vaisselle, plaids & réassort hygiène" },
-  { id: "m3", freq: "Fin de mois", title: "Petit bilan énergie & sommeil (10 min)" }
+  { id: "m1", freq: "Toutes les 1-2 semaines", jour: 6,  title: "Changer les draps et taies" },
+  { id: "m2", freq: "1x / mois", jour: 1,  title: "Filtre lave-vaisselle, couettes & réassort hygiène" },
+  { id: "m3", freq: "Fin de mois", jour: 28, title: "Petit bilan énergie & sommeil (10 min)" }
 ];
 
 const SYMPTOMS_LIST = [
@@ -358,10 +358,42 @@ function renderDashboard() {
     wrap.appendChild(row);
   });
 }
+function rappelsDuJour() {
+  const maintenant = new Date();
+  const jourSemaine = maintenant.toLocaleDateString("fr-FR", { weekday: "long" }).toLowerCase();
+  const jourDuMois = maintenant.getDate();
+  const dernierJour = new Date(maintenant.getFullYear(), maintenant.getMonth() + 1, 0).getDate();
+
+  const hebdo = state.weekly
+    .filter(w => (w.day || "").trim().toLowerCase() === jourSemaine)
+    .map(w => ({ kind: "hebdo", id: w.id, titre: w.title, sous: "Rappel hebdomadaire" }));
+
+  const mensuel = state.monthly
+    .filter(m => {
+      const j = Number(m.jour) || 1;
+      return j === jourDuMois || (j > dernierJour && jourDuMois === dernierJour);
+    })
+    .map(m => ({ kind: "mensuel", id: m.id, titre: m.title, sous: `Rappel mensuel · ${m.freq}` }));
+
+  return [...hebdo, ...mensuel];
+}
 
 function renderRoutine() {
   const wrap = document.getElementById("routineFullList");
   wrap.innerHTML = "";
+  rappelsDuJour().forEach(r => {
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-3 p-3.5 rounded-2xl border border-[#A8BC6E] bg-[#B5C97B]/45";
+    row.innerHTML = `
+      <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-xs shrink-0">${r.kind === "hebdo" ? "🗓️" : "📅"}</span>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm font-bold truncate">${r.titre}</div>
+        <div class="text-xs text-[#6C6A65]">${r.sous}</div>
+      </div>
+      <span class="px-2 py-0.5 rounded-full bg-white text-[10px] font-bold shrink-0">${r.kind === "hebdo" ? "Hebdo" : "Mensuel"}</span>
+    `;
+    wrap.appendChild(row);
+  });
 
   const tasks = (state.vitalMode ? state.routine.filter(t => t.vital) : state.routine)
     .map(t => ({ kind: "task", time: addMinutes(state.wakeTime, t.offset), ref: t }));
@@ -453,10 +485,13 @@ function renderRoutine() {
       <button class="mo-edit px-2 py-0.5 rounded-full bg-white text-[10px] font-bold">✏️</button>
       <button class="mo-del px-2 py-0.5 rounded-full bg-white text-[10px] font-bold">✕</button>
     `;
-    li.querySelector(".mo-edit").onclick = () => {
+       li.querySelector(".mo-edit").onclick = () => {
       const freq = prompt("Fréquence (ex: 1x / mois)", m.freq); if (freq === null) return;
+      const jour = prompt("Jour du mois (1 à 31)", String(m.jour || 1)); if (jour === null) return;
       const title = prompt("Rappel", m.title); if (title === null) return;
-      m.freq = freq.trim() || m.freq; m.title = title.trim() || m.title;
+      m.freq = freq.trim() || m.freq;
+      m.jour = Math.min(31, Math.max(1, Number(jour) || 1));
+      m.title = title.trim() || m.title;
       saveState(); renderRoutine();
     };
     li.querySelector(".mo-del").onclick = () => {
@@ -970,9 +1005,10 @@ $("btnAddWeekly").onclick = () => {
 };
 $("btnAddMonthly").onclick = () => {
   const freq = prompt("Fréquence (ex: 1x / mois)"); if (freq === null) return;
+  const jour = prompt("Jour du mois (1 à 31)", String(new Date().getDate())); if (jour === null) return;
   const title = prompt("Rappel"); if (title === null) return;
   if (!title.trim()) return;
-  state.monthly.push({ id: "m-" + Date.now(), freq: freq.trim() || "—", title: title.trim() });
+  state.monthly.push({ id: "m-" + Date.now(), freq: freq.trim() || "—", jour: Math.min(31, Math.max(1, Number(jour) || 1)), title: title.trim() });
   saveState(); renderRoutine();
 };
 
