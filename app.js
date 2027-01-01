@@ -671,7 +671,7 @@ function renderCycleView() {
   document.getElementById("cycleAdviceFull").textContent = info.advice;
 
   document.getElementById("inputLastPeriod").value = state.cycle.lastPeriod;
-  document.getElementById("inputCycleLen").value = state.cycle.cycleLength;
+   document.getElementById("cycleLenDisplay").textContent = `${state.cycle.cycleLength} j`;
   document.getElementById("inputPeriodLen").value = state.cycle.periodLength;
 
   const log = logFor(todayISO);
@@ -1048,7 +1048,6 @@ $("btnAddMonthly").onclick = () => {
 $("inputWakeTime").onchange = e => { if (e.target.value) { state.wakeTime = e.target.value; saveState(); renderAll(); } };
 $("btnResetRoutine").onclick = () => { state.checkedTasks = {}; state.waterMl = 0; saveState(); renderAll(); };
 $("inputLastPeriod").onchange = e => { if (e.target.value) { state.cycle.lastPeriod = e.target.value; saveState(); renderAll(); } };
-$("inputCycleLen").onchange = e => { state.cycle.cycleLength = Number(e.target.value) || 28; saveState(); renderAll(); };
 $("inputPeriodLen").onchange = e => { state.cycle.periodLength = Number(e.target.value) || 5; saveState(); renderAll(); };
 $("selectMelody").onchange = e => { state.melody = e.target.value; saveState(); playMelody(); };
 $("btnQuickNotif").onclick = $("btnTestSoundNotif").onclick = () => showNotif("🎵 Musique", "Voici ta petite musique.", "🎵");
