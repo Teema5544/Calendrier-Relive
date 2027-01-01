@@ -247,15 +247,34 @@ function getCycleInfo() {
 function isDeclaredPeriod(iso) {
   return (state.cycle.declaredPeriods || []).includes(iso);
 }
+function cycleDayOf(iso) {
+  const c = cycleParams();
+  const diff = diffDays(c.start, iso);
+  return (((diff % c.len) + c.len) % c.len) + 1;
+}
+function cycleStartOf(iso) {
+  const c = cycleParams();
+  const diff = diffDays(c.start, iso);
+  const idx = Math.floor(diff / c.len);
+  return addDaysISO(c.start, idx * c.len);
+}
+function ovulationOf(iso) {
+  const c = cycleParams();
+  return addDaysISO(cycleStartOf(iso), c.len - 14);
+}
 function isPredictedPeriod(iso) {
   const c = cycleParams();
-  const diff = diffDays(c.cycleStart, iso);
+  const diff = diffDays(cycleStartOf(iso), iso);
   return diff >= 0 && diff < c.pLen;
 }
 function isOvulationDay(iso) {
-  const c = cycleParams();
-  return iso === c.ovulationISO;
+  return iso === ovulationOf(iso);
 }
+function isFertileDay(iso) {
+  const d = diffDays(ovulationOf(iso), iso);
+  return d >= -5 && d <= 2;
+}
+
 function logFor(iso) {
   if (!state.cycle.logs[iso]) state.cycle.logs[iso] = { symptoms: [], mood: [], discharge: "" };
   return state.cycle.logs[iso];
@@ -439,12 +458,23 @@ function renderCalendar() {
   const startIdx = (firstDay.getDay() + 6) % 7;
   for (let i = 0; i < startIdx; i++) grid.appendChild(document.createElement("div"));
 
+   const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, "0")}`;
+  const todayDay = todayISO.startsWith(monthPrefix) ? Number(todayISO.slice(8, 10)) : -1;
+  const todayWeekStart = todayDay > 0 ? todayDay - ((startIdx + todayDay - 1) % 7) : -1;
+
   for (let d = 1; d <= daysInMonth; d++) {
-    const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    if (d === todayWeekStart) {
+      const lbl = document.createElement("div");
+      lbl.className = "cal-today-label";
+      lbl.textContent = "AUJOURD'HUI";
+      grid.appendChild(lbl);
+    }
+    const iso = `${monthPrefix}-${String(d).padStart(2, "0")}`;
     const hasEvt = state.events.some(e => e.date === iso);
     const decl = isDeclaredPeriod(iso);
     const pred = !decl && isPredictedPeriod(iso);
     const ovu = isOvulationDay(iso);
+    const fertile = !ovu && !decl && isFertileDay(iso);
     const cell = document.createElement("button");
     cell.className = [
       "cal-cell",
@@ -452,9 +482,10 @@ function renderCalendar() {
       iso === todayISO ? "is-today" : "",
       decl ? "is-period-decl" : "",
       pred ? "is-period-pred" : "",
-      ovu ? "is-ovu" : ""
+      ovu ? "is-ovu" : "",
+      fertile ? "is-fertile" : ""
     ].filter(Boolean).join(" ");
-    cell.innerHTML = `<span>${d}</span><div class="cal-dots">${hasEvt ? '<span class="cal-dot bg-[#1A1A1E]"></span>' : ""}</div>`;
+    cell.innerHTML = `<span>${d}</span>${(decl || ovu) ? `<span class="cal-badge">${cycleDayOf(iso)}</span>` : ""}${hasEvt ? '<div class="cal-dots"><span class="cal-dot bg-[#1A1A1E]"></span></div>' : ""}`;
     cell.onclick = () => { selectedDate = iso; renderCalendar(); };
     grid.appendChild(cell);
   }
