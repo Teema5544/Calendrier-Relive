@@ -112,6 +112,7 @@ if (state.day !== todayISO) {
   state.waterMl = 0;
   state.day = todayISO;
   state.firedNotifs = {};
+}
 majDureeCycle();
 }
 let calYear = new Date().getFullYear();
@@ -146,8 +147,9 @@ function loadState() {
           c.periodDays = HISTORIQUE_REGLES.flatMap(h => joursEntre(h.debut, h.fin));
           c.lastPeriod = "2026-12-16";
         }
-        return c;
+              return c;
       })()
+    };
   } catch {
     return structuredClone(defaultState);
   }
