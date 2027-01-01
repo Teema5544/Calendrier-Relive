@@ -114,7 +114,6 @@ if (state.day !== todayISO) {
   state.firedNotifs = {};
 }
 majDureeCycle();
-}
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let selectedDate = todayISO;
