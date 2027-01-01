@@ -63,6 +63,19 @@ const OLD_KEY = "cadre_doux_pastel_v1";
 function localISO(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+const HISTORIQUE_REGLES = [
+  { debut: "2026-10-21", fin: "2026-10-25" },
+  { debut: "2026-11-18", fin: "2026-11-22" },
+  { debut: "2026-12-16", fin: "2026-12-20" }
+];
+
+function joursEntre(debut, fin) {
+  const out = [];
+  let d = debut;
+  while (d <= fin) { out.push(d); d = addDaysISO(d, 1); }
+  return out;
+}
+
 const todayISO = localISO();
 
 const defaultState = {
@@ -82,11 +95,12 @@ const defaultState = {
   ],
   pomodoro: { focusMin: 25, breakMin: 5, mode: "focus", remainingSec: 25 * 60, running: false, cycles: 0, activeTodoId: "t1" },
   events: [{ id: "e1", title: "Marche douce", date: todayISO, time: "16:30", category: "Sport" }],
-  cycle: {
-    lastPeriod: new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10),
+    cycle: {
+    lastPeriod: "2026-12-16",
     cycleLength: 28,
     periodLength: 5,
-    declaredPeriods: [],
+    declaredPeriods: HISTORIQUE_REGLES.map(h => h.debut),
+    periodDays: HISTORIQUE_REGLES.flatMap(h => joursEntre(h.debut, h.fin)),
     logs: {}
   },
   firedNotifs: {}
@@ -98,6 +112,7 @@ if (state.day !== todayISO) {
   state.waterMl = 0;
   state.day = todayISO;
   state.firedNotifs = {};
+majDureeCycle();
 }
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
@@ -121,13 +136,18 @@ function loadState() {
       monthly: Array.isArray(parsed.monthly) ? parsed.monthly : structuredClone(DEFAULT_MONTHLY),
       todos: Array.isArray(parsed.todos) ? parsed.todos : structuredClone(defaultState.todos),
       pomodoro: { ...defaultState.pomodoro, ...(parsed.pomodoro || {}) },
-      cycle: {
-        ...defaultState.cycle,
-        ...(parsed.cycle || {}),
-        declaredPeriods: Array.isArray(parsed.cycle?.declaredPeriods) ? parsed.cycle.declaredPeriods : [],
-        logs: parsed.cycle?.logs && typeof parsed.cycle.logs === "object" ? parsed.cycle.logs : {}
-      }
-    };
+           cycle: (() => {
+        const c = { ...defaultState.cycle, ...(parsed.cycle || {}) };
+        c.declaredPeriods = Array.isArray(c.declaredPeriods) ? c.declaredPeriods : [];
+        c.periodDays = Array.isArray(c.periodDays) ? c.periodDays : [];
+        c.logs = c.logs && typeof c.logs === "object" ? c.logs : {};
+        if (c.declaredPeriods.length === 0) {
+          c.declaredPeriods = HISTORIQUE_REGLES.map(h => h.debut);
+          c.periodDays = HISTORIQUE_REGLES.flatMap(h => joursEntre(h.debut, h.fin));
+          c.lastPeriod = "2026-12-16";
+        }
+        return c;
+      })()
   } catch {
     return structuredClone(defaultState);
   }
@@ -221,7 +241,7 @@ function cycleParams() {
   const cycleIndex = Math.floor(diff / len);
   const cycleStart = addDaysISO(start, cycleIndex * len);
   const nextPeriodISO = addDaysISO(start, (cycleIndex + 1) * len);
-  const ovulationISO = addDaysISO(nextPeriodISO, -14);
+  const ovulationISO = addDaysISO(nextPeriodISO, -15);
   return { len, pLen, start, dayOfCycle, cycleStart, nextPeriodISO, ovulationISO };
 }
 
@@ -257,7 +277,7 @@ function majDureeCycle() {
 }
 
 function isDeclaredPeriod(iso) {
-  return (state.cycle.declaredPeriods || []).includes(iso);
+  return (state.cycle.periodDays || []).includes(iso);
 }
 function cycleDayOf(iso) {
   const c = cycleParams();
@@ -272,7 +292,7 @@ function cycleStartOf(iso) {
 }
 function ovulationOf(iso) {
   const c = cycleParams();
-  return addDaysISO(cycleStartOf(iso), c.len - 14);
+  return addDaysISO(cycleStartOf(iso), c.len - 15);
 }
 function isPredictedPeriod(iso) {
   const c = cycleParams();
@@ -1043,7 +1063,11 @@ $("btnDeclarePeriod").onclick = async () => {
     state.cycle.declaredPeriods.push(precedent);
   }
   if (!state.cycle.declaredPeriods.includes(todayISO)) state.cycle.declaredPeriods.push(todayISO);
-  state.cycle.lastPeriod = todayISO;
+  state.cycle.lastPeriod = todayISO;  
+   for (let i = 0; i < state.cycle.periodLength; i++) {
+    const j = addDaysISO(todayISO, i);
+    if (!state.cycle.periodDays.includes(j)) state.cycle.periodDays.push(j);
+  }
   majDureeCycle();
   saveState();
   renderAll();
