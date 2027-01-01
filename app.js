@@ -243,6 +243,18 @@ function getCycleInfo() {
   const nextStr = new Date(c.nextPeriodISO + "T00:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   return { ...c, phase, advice, nextStr, daysUntilNext };
 }
+function majDureeCycle() {
+  const dates = [...new Set(state.cycle.declaredPeriods || [])].sort();
+  if (dates.length < 2) return;
+  const longueurs = [];
+  for (let i = 1; i < dates.length; i++) {
+    const d = diffDays(dates[i - 1], dates[i]);
+    if (d >= 20 && d <= 45) longueurs.push(d);
+  }
+  if (!longueurs.length) return;
+  const derniers = longueurs.slice(-3);
+  state.cycle.cycleLength = Math.round(derniers.reduce((a, b) => a + b, 0) / derniers.length);
+}
 
 function isDeclaredPeriod(iso) {
   return (state.cycle.declaredPeriods || []).includes(iso);
@@ -1026,17 +1038,18 @@ $("nextMonthBtn").onclick = () => { if (++calMonth > 11) { calMonth = 0; calYear
 /* DÉCLARATION RÈGLES / OVULATION */
 $("btnDeclarePeriod").onclick = async () => {
   if (!confirm("Enregistrer aujourd'hui comme premier jour de règles ?")) return;
-  state.cycle.lastPeriod = todayISO;
+  const precedent = state.cycle.lastPeriod;
+  if (precedent && precedent !== todayISO && !state.cycle.declaredPeriods.includes(precedent)) {
+    state.cycle.declaredPeriods.push(precedent);
+  }
   if (!state.cycle.declaredPeriods.includes(todayISO)) state.cycle.declaredPeriods.push(todayISO);
+  state.cycle.lastPeriod = todayISO;
+  majDureeCycle();
   saveState();
   renderAll();
-  showNotif("🩸 Règles enregistrées", "Premier jour noté.", "🩸", false);
+  const info = getCycleInfo();
+  showNotif("🩸 Règles enregistrées", `Cycle de ${state.cycle.cycleLength} j · prochaines règles ${info.nextStr}`, "🩸", false);
   await declarer("period");
-};
-$("btnDeclareOvulation").onclick = async () => {
-  if (!confirm("Signaler que tu es en ovulation ?")) return;
-  showNotif("🥚 Ovulation", "Signalée.", "🥚", false);
-  await declarer("ovulation");
 };
 
 async function declarer(type) {
